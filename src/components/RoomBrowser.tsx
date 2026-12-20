@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DirectoryRoom } from '@/network/cf/rooms';
 import { useRoomDirectory } from '@/hooks/useRoomDirectory';
+import { IconBot, IconCards2D, IconEye, IconLock, IconPlus } from '@/components/Icons';
 import { Button } from '@/components/ui';
 
 const MODE_LABEL: Record<DirectoryRoom['mode'], string> = {
@@ -105,13 +106,15 @@ export function RoomBrowser({ onJoin, canJoin, onCreateRoom, onQuickBot }: Props
           {rooms.length === 0 && (onCreateRoom || onQuickBot) && (
             <div className="flex flex-wrap justify-center gap-2">
               {onCreateRoom && (
-                <Button className="px-4 py-2 text-xs" onClick={onCreateRoom}>
-                  ＋ Tạo sảnh mới
+                <Button className="inline-flex items-center gap-1.5 px-4 py-2 text-xs" onClick={onCreateRoom}>
+                  <IconPlus size={13} />
+                  <span>Tạo sảnh mới</span>
                 </Button>
               )}
               {onQuickBot && (
-                <Button variant="secondary" className="px-4 py-2 text-xs" onClick={onQuickBot}>
-                  🤖 Chơi thử với Bot
+                <Button variant="secondary" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs" onClick={onQuickBot}>
+                  <IconBot size={14} />
+                  <span>Chơi thử với Bot</span>
                 </Button>
               )}
             </div>
@@ -135,15 +138,22 @@ export function RoomBrowser({ onJoin, canJoin, onCreateRoom, onQuickBot }: Props
                   <div className="flex items-center gap-3">
                     <TierCrest mode={r.mode} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-display text-lg font-bold leading-tight text-pearl">
-                        {r.has_pin ? '🔒 ' : ''}
-                        {r.name ?? r.code}
+                      <div className="flex items-center gap-1.5 truncate font-display text-lg font-bold leading-tight text-pearl">
+                        {r.has_pin ? <IconLock size={14} className="text-gold-light" /> : null}
+                        <span className="truncate">{r.name ?? r.code}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] tracking-wide">
                         <span className="text-gold">{MODE_LABEL[r.mode]}</span>
                         <span className="text-pearl/35">·</span>
-                        <span className={inLobby ? 'text-jade' : 'text-gold-light/85'}>
-                          {inLobby ? '● Đang chờ' : '🎴 Đang chơi'}
+                        <span className={`inline-flex items-center gap-1 ${inLobby ? 'text-jade' : 'text-gold-light/85'}`}>
+                          {inLobby ? (
+                            '● Đang chờ'
+                          ) : (
+                            <>
+                              <IconCards2D size={12} />
+                              <span>Đang chơi</span>
+                            </>
+                          )}
                         </span>
                       </div>
                     </div>
@@ -167,8 +177,20 @@ export function RoomBrowser({ onJoin, canJoin, onCreateRoom, onQuickBot }: Props
                       style={{ width: `${Math.min(100, (r.player_count / r.max_players) * 100)}%` }}
                     />
                   </div>
-                  <span className="lb-enter">
-                    {full ? '👁 Vào xem (Đã đầy)' : inLobby ? 'Vào sảnh →' : '👁 Vào xem'}
+                  <span className="lb-enter inline-flex items-center gap-1.5">
+                    {full ? (
+                      <>
+                        <IconEye size={13} />
+                        <span>Vào xem (Đã đầy)</span>
+                      </>
+                    ) : inLobby ? (
+                      'Vào sảnh →'
+                    ) : (
+                      <>
+                        <IconEye size={13} />
+                        <span>Vào xem</span>
+                      </>
+                    )}
                   </span>
                 </button>
               </li>

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useGame } from '@/app/store/store';
 import { ANIM } from '@/config/animation';
 import { CALLOUTS, REACTIONS } from '@/network/protocol/messages';
+import { IconSlam, IconSparkle } from '@/components/Icons';
 
-/** Tappable emoji palette + Table Slam + Quick Callouts (compact popover in 3D/2D corner). */
+/** Tappable emoji palette + Table Slam + Quick Callouts (compact popover in bottom-right corner). */
 export function ReactionBar({ compact = false }: { compact?: boolean }) {
   const sendReaction = useGame((s) => s.sendReaction);
   const sendTableSlam = useGame((s) => s.sendTableSlam);
@@ -46,52 +47,56 @@ export function ReactionBar({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div ref={wrapRef} className="relative">
+        {/* Outer wrapper holds `absolute` so `.panel`'s `position: relative` never shifts the button row! */}
         {open && (
-          <div
-            className="panel panel-gilt absolute bottom-full right-0 z-40 mb-2 w-60 space-y-2.5 p-2.5 shadow-soft"
-            role="menu"
-            aria-label="Biểu cảm & tương tác"
-          >
-            <div className="grid grid-cols-4 gap-1">
-              {REACTIONS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => {
-                    sendReaction(e);
-                    setOpen(false);
-                  }}
-                  className="flex h-10 w-full items-center justify-center rounded-[3px] text-xl transition hover:bg-gold/20 active:scale-90"
-                  aria-label={`React ${e}`}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSlam}
-              disabled={slamCooldown > 0}
-              className="btn-gold w-full rounded-[3px] py-1.5 text-xs font-extrabold uppercase tracking-wider disabled:opacity-50"
+          <div className="absolute bottom-full right-0 z-40 mb-2">
+            <div
+              className="panel panel-gilt w-64 space-y-2.5 p-3 shadow-soft"
+              role="menu"
+              aria-label="Biểu cảm & tương tác"
             >
-              {slamCooldown > 0 ? `👊 Đập bàn (${slamCooldown}s)` : '👊 Đập bàn!'}
-            </button>
+              <div className="grid grid-cols-4 gap-1">
+                {REACTIONS.map((e) => (
+                  <button
+                    key={e}
+                    type="button"
+                    onClick={() => {
+                      sendReaction(e);
+                      setOpen(false);
+                    }}
+                    className="flex h-10 w-full items-center justify-center rounded-[3px] text-xl transition hover:bg-gold/20 active:scale-90"
+                    aria-label={`React ${e}`}
+                  >
+                    {e}
+                  </button>
+                ))}
+              </div>
 
-            <div className="flex flex-wrap gap-1 border-t border-gold/20 pt-2">
-              {CALLOUTS.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    sendCallout(c.id);
-                    setOpen(false);
-                  }}
-                  className="btn-ghost rounded-[3px] px-2 py-1 text-[11px] font-semibold"
-                >
-                  {c.text}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={handleSlam}
+                disabled={slamCooldown > 0}
+                className="btn-gold flex w-full items-center justify-center gap-1.5 rounded-[3px] py-1.5 text-xs font-extrabold uppercase tracking-wider disabled:opacity-50"
+              >
+                <IconSlam size={15} />
+                <span>{slamCooldown > 0 ? `Đập bàn (${slamCooldown}s)` : 'Đập bàn!'}</span>
+              </button>
+
+              <div className="flex flex-wrap gap-1 border-t border-gold/20 pt-2">
+                {CALLOUTS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      sendCallout(c.id);
+                      setOpen(false);
+                    }}
+                    className="btn-ghost rounded-[3px] px-2 py-1 text-[11px] font-semibold"
+                  >
+                    {c.text}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -101,9 +106,9 @@ export function ReactionBar({ compact = false }: { compact?: boolean }) {
           title="Biểu cảm & Đập bàn"
           aria-label="Mở biểu cảm"
           aria-expanded={open}
-          className={`${open ? 'btn-gold' : 'btn-ghost'} relative h-11 w-11 rounded-[3px] text-lg shadow-soft`}
+          className={`${open ? 'btn-gold' : 'btn-ghost'} relative flex h-11 w-11 items-center justify-center rounded-[3px] shadow-soft`}
         >
-          😊
+          <IconSparkle size={19} />
         </button>
       </div>
     );

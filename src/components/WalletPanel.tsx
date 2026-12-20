@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { IconCheck, IconGift, IconPlus } from '@/components/Icons';
 import { Button, Coin, GoldText, Panel } from '@/components/ui';
 import { peekIdentity } from '@/network/cf/auth';
 import { claimDailyGift, claimTopup, fetchWallet, type Wallet } from '@/network/cf/profile';
@@ -234,17 +235,28 @@ export function WalletPanel() {
         </div>
         <div className="flex flex-col gap-1">
           <button
-            className="btn-gold rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider"
+            className="btn-gold inline-flex items-center justify-center gap-1 rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider"
             onClick={() => setShowTopup(true)}
           >
-            ＋ Nạp chip
+            <IconPlus size={12} />
+            <span>Nạp chip</span>
           </button>
           <button
-            className="btn-ghost rounded-[3px] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-45"
+            className="btn-ghost inline-flex items-center justify-center gap-1 rounded-[3px] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-45"
             onClick={() => void claimGift()}
             disabled={giftClaimed || giftBusy}
           >
-            {giftClaimed ? '✓ Đã nhận hôm nay' : '🎁 Quà +1.000'}
+            {giftClaimed ? (
+              <>
+                <IconCheck size={12} />
+                <span>Đã nhận hôm nay</span>
+              </>
+            ) : (
+              <>
+                <IconGift size={12} />
+                <span>Quà +1.000</span>
+              </>
+            )}
           </button>
         </div>
       </Panel>

@@ -1,6 +1,7 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGame } from '@/app/store/store';
+import { IconLock } from '@/components/Icons';
 import { Button, GoldText } from '@/components/ui';
 import { Stage } from '@/components/Stage';
 import { GameTable } from '@/components/GameTable';
@@ -95,8 +96,9 @@ function PinPrompt({
         if (valid) onSubmit(pin);
       }}
     >
-      <h2 className="font-display text-lg font-extrabold">
-        <GoldText>🔒 Phòng {roomId}</GoldText>
+      <h2 className="flex items-center justify-center gap-2 font-display text-lg font-extrabold text-gold-light">
+        <IconLock size={18} />
+        <GoldText>Phòng {roomId}</GoldText>
       </h2>
       <p className="text-xs text-pearl/70">Nhập mã PIN 4 chữ số để vào phòng.</p>
       <input

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { selectMe, useGame } from '@/app/store/store';
 import { Button } from '@/components/ui';
+import { IconMask } from '@/components/Icons';
 import { ROOM_PRESETS } from '@/features/room/presets';
 import { formatChips } from '@/utils/money';
 import type { RoomConfig } from '@/features/room/types';
@@ -132,8 +133,11 @@ export function SettingsModal({ config, onClose }: { config: RoomConfig; onClose
             onChange={(e) => set('partyMode', e.target.checked)}
             className="h-4 w-4 accent-[#d9b25e]"
           />
-          <span>
-            <strong className="text-gold-light">🎭 Tiệc Thần Bài</strong> — luật phụ ngẫu nhiên mỗi ván
+          <span className="inline-flex items-center gap-1.5">
+            <IconMask size={15} className="text-gold-light" />
+            <span>
+              <strong className="text-gold-light">Tiệc Thần Bài</strong> — luật phụ ngẫu nhiên mỗi ván
+            </span>
           </span>
         </label>
 

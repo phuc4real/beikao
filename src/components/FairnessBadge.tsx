@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IconLock, IconShieldCheck } from '@/components/Icons';
 import { verifyRound, type FairnessStatus } from '@/features/room/fairness';
 import type { RoundView } from '@/features/room/types';
 
@@ -30,16 +31,16 @@ export function FairnessBadge({ round }: { round: RoundView }) {
   const status = useFairness(round);
   const [open, setOpen] = useState(false);
 
-  let chip: { text: string; cls: string };
+  let chip: { icon?: React.ReactNode; text: string; cls: string };
   switch (status.state) {
     case 'pending':
-      chip = { text: '🔒 Bộ bài đã niêm phong', cls: 'pill text-pearl/70' };
+      chip = { icon: <IconLock size={13} />, text: 'Bộ bài đã niêm phong', cls: 'pill text-pearl/75' };
       break;
     case 'verifying':
-      chip = { text: '… đang xác minh', cls: 'pill text-pearl/70' };
+      chip = { text: '… đang xác minh', cls: 'pill text-pearl/75' };
       break;
     case 'ok':
-      chip = { text: '✓ Đã xác minh công bằng', cls: 'bg-jade-deep/40 text-jade ring-1 ring-jade/40' };
+      chip = { icon: <IconShieldCheck size={14} />, text: 'Đã xác minh công bằng', cls: 'bg-jade-deep/40 text-jade ring-1 ring-jade/40' };
       break;
     case 'failed':
       chip = { text: `✗ ${status.reason}`, cls: 'bg-red-600/40 text-red-200' };
@@ -50,10 +51,11 @@ export function FairnessBadge({ round }: { round: RoundView }) {
     <div className="text-xs">
       <button
         onClick={() => setOpen((o) => !o)}
-        className={`rounded-[3px] px-2.5 py-1 text-[11px] font-semibold tracking-wide ${chip.cls}`}
+        className={`inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[11px] font-semibold tracking-wide ${chip.cls}`}
         title="Bằng chứng công bằng (provably fair)"
       >
-        {chip.text}
+        {chip.icon}
+        <span>{chip.text}</span>
       </button>
       {open && (
         <div className="panel mt-1.5 space-y-1 break-all p-2.5 font-mono text-[10px] text-pearl-2/75">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { IconChat } from '@/components/Icons';
 import { useGame } from '@/app/store/store';
 import type { ChatMessage } from '@/features/room/types';
 
@@ -34,7 +35,8 @@ export function Chat({ className = '' }: { className?: string }) {
         onClick={() => setMinimized(false)}
         className="panel panel-gilt pointer-events-auto flex items-center gap-2 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-gold-light transition hover:border-gold-light"
       >
-        <span>💬 Trò chuyện</span>
+        <IconChat size={14} />
+        <span>Trò chuyện</span>
         {chat.length > 0 && <span className="text-pearl/55">({chat.length})</span>}
       </button>
     );

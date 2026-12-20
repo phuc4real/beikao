@@ -2,6 +2,7 @@ import { selectMe, useGame } from '@/app/store/store';
 import { evaluateHand } from '@/features/cao';
 import { DEALING_TIMEOUT_MS } from '@/features/room/authority';
 import { TableCard } from '@/components/TableCard';
+import { IconCrown, IconTrophy } from '@/components/Icons';
 import { Button, GoldText } from '@/components/ui';
 import { handLabel, isCaoHand } from '@/components/handLabel';
 import { TimerRing } from './TimerRing';
@@ -92,8 +93,14 @@ export function MyHandBar({
     if (myAllFlipped && localHand) {
       return (
         <div className="panel panel-gilt flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-1.5 text-xs tab:text-sm">
-          <span className="font-semibold text-pearl/70">
-            Bài của bạn{me.isCai && <span className="ml-1 text-gold">(cái 👑)</span>}:
+          <span className="inline-flex items-center gap-1 font-semibold text-pearl/70">
+            <span>Bài của bạn</span>
+            {me.isCai && (
+              <span className="inline-flex items-center gap-0.5 text-gold">
+                (cái <IconCrown size={11} />)
+              </span>
+            )}
+            <span>:</span>
           </span>
           <span className={`font-display font-extrabold ${cao ? 'text-gold-light' : ''}`}>
             <GoldText>{handLabel(localHand)}</GoldText>
@@ -106,7 +113,18 @@ export function MyHandBar({
           )}
           {reveal && round.result && (won || lost || (delta != null && delta !== 0)) && (
             <span className="font-bold">
-              {won && <span className="text-jade">{isPotWinner ? 'Ăn hũ 🏆' : 'Thắng'}</span>}
+              {won && (
+                <span className="inline-flex items-center gap-1 text-jade">
+                  {isPotWinner ? (
+                    <>
+                      <span>Ăn hũ</span>
+                      <IconTrophy size={12} />
+                    </>
+                  ) : (
+                    'Thắng'
+                  )}
+                </span>
+              )}
               {lost && <span className="text-red-300">Thua</span>}
               {delta != null && delta !== 0 && (
                 <span className={`ml-1.5 ${delta > 0 ? 'text-jade' : 'text-red-300'}`}>
@@ -199,7 +217,14 @@ export function MyHandBar({
 
       {myCards && myAllFlipped && localHand && (
         <div className="hand-readout panel panel-gilt">
-          <div className="hand-readout-k">Bài của bạn {me.isCai && <span className="text-gold">(cái 👑)</span>}</div>
+          <div className="hand-readout-k inline-flex items-center gap-1">
+            <span>Bài của bạn</span>
+            {me.isCai && (
+              <span className="inline-flex items-center gap-0.5 text-gold">
+                (cái <IconCrown size={11} />)
+              </span>
+            )}
+          </div>
           <div className={`hand-readout-v ${cao ? 'cao' : ''}`}>
             <GoldText>{handLabel(localHand)}</GoldText>
           </div>
@@ -211,7 +236,18 @@ export function MyHandBar({
           )}
           {reveal && round.result && (won || lost || (delta != null && delta !== 0)) && (
             <div className="mt-1 text-sm font-bold">
-              {won && <span className="text-jade">{isPotWinner ? 'Bạn ăn hũ 🏆' : 'Bạn thắng'}</span>}
+              {won && (
+                <span className="inline-flex items-center gap-1 text-jade">
+                  {isPotWinner ? (
+                    <>
+                      <span>Bạn ăn hũ</span>
+                      <IconTrophy size={13} />
+                    </>
+                  ) : (
+                    'Bạn thắng'
+                  )}
+                </span>
+              )}
               {lost && <span className="text-red-300">Bạn thua</span>}
               {delta != null && delta !== 0 && (
                 <span className={`ml-2 ${delta > 0 ? 'text-jade' : 'text-red-300'}`}>

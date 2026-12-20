@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { Avatar } from '@/components/Avatar';
+import { IconCrown } from '@/components/Icons';
 import { handLabel, isCaoHand } from '@/components/handLabel';
 import { seatOutcome } from '@/components/table/outcome';
 import { DEAL_STEP_MS } from '@/components/table/seatGeometry';
@@ -288,10 +289,10 @@ export function Seat3D({
             >
               <Avatar name={player.name} idx={seatIndex} isCai={player.isCai} />
               <div className="seat-meta">
-                <div className="seat-name flex items-center gap-1">
-                  <span>{player.name}</span>
+                <div className="seat-name flex items-center gap-1.5">
+                  <span className="min-w-0 truncate">{player.name}</span>
                   {player.isBot && (
-                    <span className="rounded-[2px] border border-gold/45 bg-gold/20 px-1 text-[9px] font-extrabold uppercase tracking-wider text-gold-light">
+                    <span className="shrink-0 rounded-[2px] border border-gold/55 bg-gold/20 px-1.5 py-[1px] text-[9px] font-extrabold uppercase leading-tight tracking-wider text-gold-light">
                       BOT
                     </span>
                   )}
@@ -300,7 +301,10 @@ export function Seat3D({
                   (!player.connected ? (
                     <div className="seat-badge wait">mất kết nối</div>
                   ) : player.isCai ? (
-                    <div className="seat-badge cai">cái 👑</div>
+                    <div className="seat-badge cai inline-flex items-center gap-1">
+                      <span>cái</span>
+                      <IconCrown size={11} />
+                    </div>
                   ) : player.ready ? (
                     <div className="seat-badge ready">✓ sẵn sàng</div>
                   ) : (

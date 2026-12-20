@@ -1,6 +1,30 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { selectIsSpectator, selectMe, selectMyBet, selectMyFlippedMask, useGame } from '@/app/store/store';
+import {
+  IconArrowLeft,
+  IconBolt,
+  IconBot,
+  IconCameraReset,
+  IconCards2D,
+  IconChair,
+  IconCheck,
+  IconCopy,
+  IconCrown,
+  IconCube3D,
+  IconEye,
+  IconHistory,
+  IconMask,
+  IconMinus,
+  IconPalette,
+  IconPlus,
+  IconSettings,
+  IconSlam,
+  IconUsers,
+  IconVolumeMusic,
+  IconVolumeOff,
+  IconVolumeOn,
+} from '@/components/Icons';
 import { Button, Coin, GoldText } from '@/components/ui';
 import { Chat } from '@/components/Chat';
 import { FairnessBadge } from '@/components/FairnessBadge';
@@ -35,11 +59,11 @@ import { MIN_PLAYERS, type PlayerView, type RoomState, type RoundModifier, type 
 const PEEL_HINT_KEY = 'beikao.seenPeelHint';
 
 const MODIFIER_BADGE: Partial<Record<RoundModifier, string>> = {
-  DOUBLE_CAO: '🔥 CÀO CHÍN ×2',
-  DOUBLE_BA_TIEN: '👑 BA TIÊN ×2',
-  TURBO_BET: '⚡ SIÊU TỐC 8s',
-  BLIND_BETS: '🎭 VÁN KÍN — ẨN CƯỢC',
-  SPEED_DEAL: '⏱ LẬT NHANH 20s',
+  DOUBLE_CAO: 'CÀO CHÍN ×2',
+  DOUBLE_BA_TIEN: 'BA TIÊN ×2',
+  TURBO_BET: 'SIÊU TỐC 8s',
+  BLIND_BETS: 'VÁN KÍN — ẨN CƯỢC',
+  SPEED_DEAL: 'LẬT NHANH 20s',
 };
 
 // Lazy-load the Three.js / React Three Fiber 3D salon so HomePage stays light.
@@ -250,7 +274,7 @@ export function GameTable() {
     prevSlamIdRef.current = lastSlam.id;
     playTableSlam();
     setShakeEvent({ id: Date.now(), intensity: 0.085 });
-    setSlamBanner(`👊 ${lastSlam.name} đập bàn!`);
+    setSlamBanner(`${lastSlam.name} đập bàn!`);
     setSlamCssShake(true);
     const t1 = setTimeout(() => setSlamCssShake(false), ANIM.cameraShakeMs);
     const t2 = setTimeout(() => setSlamBanner(null), 1900);
@@ -339,8 +363,9 @@ export function GameTable() {
           the `tab` breakpoint up; the centre room-info panel shrinks/truncates
           so it never pushes the balance off-screen. */}
       <header className="px-safe pointer-events-auto z-10 flex flex-wrap items-center justify-between gap-1 px-2 pt-2 tab:flex-nowrap tab:gap-2 tab:px-4 tab:pt-3">
-        <Button variant="ghost" className="px-3 py-2 text-xs" onClick={goHome}>
-          ← {lobby ? 'Rời phòng' : 'Rời bàn'}
+        <Button variant="ghost" className="inline-flex items-center gap-1.5 px-3 py-2 text-xs" onClick={goHome}>
+          <IconArrowLeft size={14} />
+          <span>{lobby ? 'Rời phòng' : 'Rời bàn'}</span>
         </Button>
         <div className="panel panel-gilt flex min-w-0 max-w-[60vw] flex-col items-center px-4 py-1.5 leading-tight tab:max-w-none tab:px-6">
           {lobby || !round ? (
@@ -350,17 +375,24 @@ export function GameTable() {
                   Phòng {room.id}
                 </GoldText>
                 <button
-                  className="btn-ghost rounded-[2px] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+                  className="btn-ghost inline-flex items-center gap-1 rounded-[2px] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider"
                   onClick={copyLink}
                   title="Sao chép link mời"
                 >
-                  {copied ? '✓' : '⧉ Link'}
+                  {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
+                  <span>{copied ? 'Đã chép' : 'Link'}</span>
                 </button>
               </span>
-              <span className="max-w-full truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-gold/75">
-                {room.config.mode === 'CAO_CAI' ? 'Cào cái' : 'Cào rùa'} ◆ {connected.length}/{room.config.maxPlayers}{' '}
-                người
-                {room.spectators.length > 0 && <> ◆ 👁 {room.spectators.length} xem</>}
+              <span className="inline-flex max-w-full items-center gap-1.5 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-gold/75">
+                <span>
+                  {room.config.mode === 'CAO_CAI' ? 'Cào cái' : 'Cào rùa'} ◆ {connected.length}/{room.config.maxPlayers}{' '}
+                  người
+                </span>
+                {room.spectators.length > 0 && (
+                  <span className="inline-flex items-center gap-1">
+                    ◆ <IconEye size={11} /> {room.spectators.length} xem
+                  </span>
+                )}
               </span>
             </>
           ) : (
@@ -368,14 +400,15 @@ export function GameTable() {
               <GoldText className="font-display text-base font-extrabold uppercase tracking-wider">
                 {room.id} · Ván {round.roundNumber}
               </GoldText>
-              <span className="max-w-full truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-gold/75">
-                Cái: 👑 {caiSeat?.name ?? ''} ◆{' '}
+              <span className="inline-flex max-w-full items-center gap-1 truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-gold/75">
+                <IconCrown size={11} className="text-gold" />
+                <span>Cái: {caiSeat?.name ?? ''} ◆</span>
                 {isRua ? (
-                  <>Cược {formatChips(room.config.minBet)}/người</>
+                  <span>Cược {formatChips(room.config.minBet)}/người</span>
                 ) : (
-                  <>
+                  <span>
                     Cược {formatChips(room.config.minBet)}–{formatChips(room.config.maxBet)}
-                  </>
+                  </span>
                 )}
               </span>
             </>
@@ -390,16 +423,18 @@ export function GameTable() {
             <BalanceFlash balance={settledBalance} />
           </div>
         ) : (
-          <span className="pill rounded-[3px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-gold-light">
-            👁 Đang xem
+          <span className="pill inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-gold-light">
+            <IconEye size={14} />
+            <span>Đang xem</span>
           </span>
         )}
       </header>
 
       <div className="pointer-events-none z-10 mt-2 flex flex-wrap items-center justify-center gap-2 px-2">
         {modifierBadge && (
-          <span className="pill pointer-events-auto rounded-[3px] border-gold-light/70 bg-gold/20 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-gold-light">
-            {modifierBadge}
+          <span className="pill pointer-events-auto inline-flex items-center gap-1.5 rounded-[3px] border-gold-light/70 bg-gold/20 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-gold-light">
+            <IconMask size={13} />
+            <span>{modifierBadge}</span>
           </span>
         )}
         {round && (
@@ -409,29 +444,34 @@ export function GameTable() {
         )}
         {use3d && (
           <button
-            className="pill pointer-events-auto rounded-[3px] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-gold-light transition hover:border-gold-light"
+            className="pill pointer-events-auto inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-gold-light transition hover:border-gold-light"
             onClick={() => setResetCamToken((n) => n + 1)}
             title="Giữ chuột phải kéo để xoay góc nhìn · Nhấp để đưa về mặc định"
           >
-            ↺ Góc nhìn <span className="hidden font-normal normal-case tracking-normal text-pearl/60 tab:inline">· Chuột phải xoay</span>
+            <IconCameraReset size={13} />
+            <span>
+              Góc nhìn <span className="hidden font-normal normal-case tracking-normal text-pearl/60 tab:inline">· Chuột phải xoay</span>
+            </span>
           </button>
         )}
         <button
-          className="pill pointer-events-auto rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-pearl/85 transition hover:border-gold-light hover:text-gold-light"
+          className="pill pointer-events-auto inline-flex items-center justify-center rounded-[3px] px-2.5 py-1 text-gold-light transition hover:border-gold-light"
           onClick={() => setSfxEnabled(!sfxEnabled)}
           title={sfxEnabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
+          aria-label={sfxEnabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
           aria-pressed={!sfxEnabled}
         >
-          {sfxEnabled ? (bgmEnabled ? '🔊♪' : '🔊') : '🔇'}
+          {sfxEnabled ? bgmEnabled ? <IconVolumeMusic size={15} /> : <IconVolumeOn size={15} /> : <IconVolumeOff size={15} />}
         </button>
         <LatencyBadge status={connStatus} latencyMs={latencyMs} />
         {!webglFailed && (
           <button
-            className="pill pointer-events-auto rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-pearl/85 transition hover:border-gold-light hover:text-gold-light"
+            className="pill pointer-events-auto inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-pearl/90 transition hover:border-gold-light hover:text-gold-light"
             onClick={() => setTable3d(!use3d)}
             title="Chuyển đổi giữa sảnh 3D và bàn 2D nhẹ"
           >
-            {use3d ? '🎬 3D' : '🎴 2D'}
+            {use3d ? <IconCube3D size={14} /> : <IconCards2D size={14} />}
+            <span>{use3d ? '3D' : '2D'}</span>
           </button>
         )}
         {use3d && (
@@ -579,8 +619,9 @@ export function GameTable() {
           {lowBalance && (
             <div className="panel panel-gilt pointer-events-auto flex items-center justify-center gap-3 px-4 py-2 text-xs text-red-200">
               <span>Bạn không đủ chip cho mức cược tối thiểu ({formatChips(room.config.minBet)}).</span>
-              <Button className="px-3 py-1 text-xs" onClick={() => setShowTopup(true)}>
-                ＋ Nạp chip
+              <Button className="inline-flex items-center gap-1 px-3 py-1 text-xs" onClick={() => setShowTopup(true)}>
+                <IconPlus size={12} />
+                <span>Nạp chip</span>
               </Button>
             </div>
           )}
@@ -594,28 +635,31 @@ export function GameTable() {
               )}
               <button
                 type="button"
-                className="pill rounded-full px-3 py-1 text-xs font-bold text-gold-light transition hover:border-gold-light disabled:opacity-45"
+                className="pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-gold-light transition hover:border-gold-light disabled:opacity-45"
                 onClick={addBot}
                 disabled={botCount >= 3 || openSeats <= 0}
               >
-                ＋ Bot ({botCount}/3)
+                <IconBot size={13} />
+                <span>Thêm Bot ({botCount}/3)</span>
               </button>
               {botCount > 0 && (
                 <button
                   type="button"
-                  className="pill rounded-full px-3 py-1 text-xs font-bold text-pearl/80 transition hover:border-red-300/70 hover:text-red-200"
+                  className="pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold text-pearl/80 transition hover:border-red-300/70 hover:text-red-200"
                   onClick={() => removeBot()}
                 >
-                  － Bỏ Bot
+                  <IconMinus size={12} />
+                  <span>Bỏ Bot</span>
                 </button>
               )}
               {(opponents.length > 0 || room.spectators.length > 0) && (
                 <button
                   type="button"
-                  className="pill rounded-full px-3 py-1 text-xs font-bold text-pearl/85 transition hover:border-gold-light hover:text-gold-light"
+                  className="pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-pearl/85 transition hover:border-gold-light hover:text-gold-light"
                   onClick={() => setShowManage(true)}
                 >
-                  👥 Quản lý bàn
+                  <IconUsers size={13} />
+                  <span>Quản lý bàn</span>
                 </button>
               )}
             </div>
@@ -687,25 +731,25 @@ export function GameTable() {
             <AppearancePanel />
           </div>
         )}
-        <div className="pointer-events-auto flex gap-2">
+        <div className="pointer-events-auto flex items-end gap-2">
           <ReactionBar compact />
           {isHost && lobby && (
             <DrawerToggle
-              label="⚙"
+              icon={<IconSettings size={19} />}
               title="Cài đặt phòng"
               active={showSettings}
               onClick={() => setShowSettings((s) => !s)}
             />
           )}
           <DrawerToggle
-            label="🕘"
+            icon={<IconHistory size={19} />}
             title="Lịch sử ván"
             active={drawer === 'history'}
             onClick={() => setDrawer((d) => (d === 'history' ? null : 'history'))}
           />
           <DrawerToggle
-            label="🎴"
-            title="Giao diện"
+            icon={<IconPalette size={19} />}
+            title="Giao diện & Âm thanh"
             active={drawer === 'looks'}
             onClick={() => setDrawer((d) => (d === 'looks' ? null : 'looks'))}
           />
@@ -738,8 +782,9 @@ export function GameTable() {
 
       {slamBanner && (
         <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center">
-          <div className="panel panel-gilt animate-pop px-4 py-1.5 font-display text-sm font-extrabold text-gold-light shadow-soft">
-            {slamBanner}
+          <div className="panel panel-gilt animate-pop inline-flex items-center gap-2 px-4 py-1.5 font-display text-sm font-extrabold text-gold-light shadow-soft">
+            <IconSlam size={16} />
+            <span>{slamBanner}</span>
           </div>
         </div>
       )}
@@ -797,8 +842,9 @@ function LobbyControls({
   if (isSpectator || !me) {
     return (
       <div className="flex flex-col items-center gap-2">
-        <div className="pill rounded-full px-4 py-2 text-center text-sm text-gold-light">
-          👁 Bạn đang xem — không tham gia chơi
+        <div className="pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-center text-sm text-gold-light">
+          <IconEye size={15} />
+          <span>Bạn đang xem — không tham gia chơi</span>
         </div>
         {!hideSeatSwap && <SeatSwap />}
       </div>
@@ -827,7 +873,8 @@ function LobbyControls({
               onChange={(e) => setAutoReady(e.target.checked)}
               className="h-3.5 w-3.5 accent-[#d9b25e]"
             />
-            ⚡ Tự sẵn sàng
+            <IconBolt size={13} className="text-gold-light" />
+            <span>Tự sẵn sàng</span>
           </label>
           {!hideSeatSwap && <SeatSwap />}
         </>
@@ -854,15 +901,17 @@ function SeatSwap({ compact = false }: { compact?: boolean }) {
     return compact ? (
       <button
         type="button"
-        className="pill rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-pearl/85 transition hover:border-gold-light hover:text-gold-light disabled:opacity-50"
+        className="pill inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-pearl/90 transition hover:border-gold-light hover:text-gold-light disabled:opacity-50"
         onClick={becomeSpectator}
         disabled={pending}
       >
-        👁 Xem
+        <IconEye size={13} />
+        <span>Xem</span>
       </button>
     ) : (
-      <Button variant="ghost" className="px-4 py-2 text-sm" onClick={becomeSpectator} loading={pending}>
-        👁 Chuyển sang xem
+      <Button variant="ghost" className="inline-flex items-center gap-1.5 px-4 py-2 text-sm" onClick={becomeSpectator} loading={pending}>
+        <IconEye size={15} />
+        <span>Chuyển sang xem</span>
       </Button>
     );
   }
@@ -871,15 +920,17 @@ function SeatSwap({ compact = false }: { compact?: boolean }) {
     return compact ? (
       <button
         type="button"
-        className="pill rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-gold-light transition hover:border-gold-light disabled:opacity-50"
+        className="pill inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-gold-light transition hover:border-gold-light disabled:opacity-50"
         onClick={becomePlayer}
         disabled={pending}
       >
-        🪑 Vào bàn
+        <IconChair size={13} />
+        <span>Vào bàn</span>
       </button>
     ) : (
-      <Button variant="secondary" className="px-4 py-2 text-sm" onClick={becomePlayer} loading={pending}>
-        🪑 Vào bàn chơi
+      <Button variant="secondary" className="inline-flex items-center gap-1.5 px-4 py-2 text-sm" onClick={becomePlayer} loading={pending}>
+        <IconChair size={15} />
+        <span>Vào bàn chơi</span>
       </Button>
     );
   }
@@ -961,13 +1012,13 @@ function BalanceFlash({ balance }: { balance: number }) {
 }
 
 function DrawerToggle({
-  label,
+  icon,
   title,
   active,
   badge = 0,
   onClick,
 }: {
-  label: string;
+  icon: React.ReactNode;
   title: string;
   active: boolean;
   /** Unread count rendered as a small bubble on the toggle (0 hides it). */
@@ -976,12 +1027,14 @@ function DrawerToggle({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       title={title}
+      aria-label={title}
       aria-pressed={active}
-      className={`${active ? 'btn-gold' : 'btn-ghost'} relative h-11 w-11 rounded-[3px] text-lg shadow-soft`}
+      className={`${active ? 'btn-gold' : 'btn-ghost'} relative flex h-11 w-11 items-center justify-center rounded-[3px] shadow-soft`}
     >
-      {label}
+      {icon}
       {badge > 0 && (
         <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[2px] border border-gold-light/60 bg-suit-red px-1 text-[11px] font-extrabold text-white shadow-soft">
           {badge > 9 ? '9+' : badge}
@@ -1140,10 +1193,11 @@ function ManageTableModal({
                 {!p.isBot && p.connected && (
                   <button
                     type="button"
-                    className="btn-gold rounded-[3px] px-2 py-1 text-[10px] font-bold"
+                    className="btn-gold inline-flex items-center gap-1 rounded-[3px] px-2 py-1 text-[10px] font-bold"
                     onClick={() => onTransferCai(p.id)}
                   >
-                    👑 Nhường Cái
+                    <IconCrown size={11} />
+                    <span>Nhường Cái</span>
                   </button>
                 )}
                 <button
@@ -1163,7 +1217,10 @@ function ManageTableModal({
             >
               <div className="min-w-0">
                 <div className="truncate text-pearl/85">{s.name}</div>
-                <div className="text-[10px] text-pearl/50">👁 Đang xem</div>
+                <div className="inline-flex items-center gap-1 text-[10px] text-pearl/50">
+                  <IconEye size={11} />
+                  <span>Đang xem</span>
+                </div>
               </div>
               <button
                 type="button"

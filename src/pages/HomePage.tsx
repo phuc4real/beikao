@@ -3,16 +3,28 @@ import { useNavigate } from 'react-router-dom';
 import { Avatar } from '@/components/Avatar';
 import { AppearancePanel } from '@/components/AppearancePanel';
 import { BeikaoLogo } from '@/components/BeikaoLogo';
+import {
+  IconBot,
+  IconCompass,
+  IconCrown,
+  IconKey,
+  IconPalette,
+  IconScroll,
+  IconTrophy,
+  IconVolumeMusic,
+  IconVolumeOff,
+  IconVolumeOn,
+} from '@/components/Icons';
 import { RoomBrowser } from '@/components/RoomBrowser';
-import { useRoomDirectory } from '@/hooks/useRoomDirectory';
 import { Stage } from '@/components/Stage';
 import { WalletPanel } from '@/components/WalletPanel';
 import { CreateRoomModal } from '@/components/home/CreateRoomModal';
 import { JoinCodeModal } from '@/components/home/JoinCodeModal';
 import { ProfileModal } from '@/components/home/ProfileModal';
 import { RulesModal } from '@/components/home/RulesModal';
-import { GoldText } from '@/components/ui';
+import { GoldRule, GoldText } from '@/components/ui';
 import { useGame } from '@/app/store/store';
+import { useRoomDirectory } from '@/hooks/useRoomDirectory';
 import type { RoomConfig } from '@/features/room/types';
 import { usePrefs } from '@/utils/prefs';
 import { playUiClick } from '@/utils/sound';
@@ -84,7 +96,12 @@ export function HomePage() {
     if (val.trim()) setStoredName(val);
   };
 
-  const handleCreateRoom = (opts: { roomName?: string; isPublic: boolean; pin?: string; config: Partial<RoomConfig> }) => {
+  const handleCreateRoom = (opts: {
+    roomName?: string;
+    isPublic: boolean;
+    pin?: string;
+    config: Partial<RoomConfig>;
+  }) => {
     if (!canEnter) return;
     playUiClick();
     createRoom(trimmedName, opts);
@@ -126,96 +143,161 @@ export function HomePage() {
         <Stage motif="fret" />
       )}
 
-      <main className="relative mx-auto flex min-h-dvh max-w-7xl flex-col justify-between px-4 py-4 sm:px-8 sm:py-6">
-        {/* Top utility bar: Cashier wallet + Audio mute + Profile */}
-        <header className="flex flex-wrap items-center justify-end gap-2.5">
+      <main className="relative flex min-h-dvh w-full flex-col lg:flex-row">
+        {/* Top-Right VIP Cashier & Controls — anchored flush right, clear of the center sunburst window */}
+        <header className="z-20 flex flex-wrap items-center justify-end gap-2 px-4 pt-4 lg:fixed lg:right-6 lg:top-5 lg:p-0">
           <WalletPanel />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              className="pill h-10 rounded-[3px] px-3 text-xs font-bold uppercase tracking-wider text-pearl/90 transition hover:border-gold-light hover:text-gold-light"
+              className="pill flex h-10 w-10 items-center justify-center rounded-[3px] text-gold-light transition hover:border-gold-light"
               onClick={() => setSfxEnabled(!sfxEnabled)}
               title={sfxEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+              aria-label={sfxEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
               aria-pressed={!sfxEnabled}
             >
-              {sfxEnabled ? (bgmEnabled ? '🔊♪' : '🔊') : '🔇'}
+              {sfxEnabled ? bgmEnabled ? <IconVolumeMusic size={17} /> : <IconVolumeOn size={17} /> : <IconVolumeOff size={17} />}
             </button>
             <button
               type="button"
-              className="pill h-10 rounded-[3px] px-3 text-xs font-bold uppercase tracking-wider text-gold-light transition hover:border-gold-light"
+              className="pill flex h-10 items-center gap-1.5 rounded-[3px] px-3 text-xs font-bold uppercase tracking-wider text-gold-light transition hover:border-gold-light"
               onClick={() => openModal('profile')}
             >
-              🏆 Hồ sơ
+              <IconTrophy size={15} />
+              <span>Hồ sơ</span>
             </button>
           </div>
         </header>
 
-        {/* Asymmetric Left Editorial Main Menu (leaves right side clear for the live 3D table) */}
-        <div className="my-auto flex w-full max-w-sm flex-col gap-5 py-6">
-          <div className="animate-fade-up space-y-2">
-            <BeikaoLogo />
-            <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-gold/80">
-              Thượng Hải · Hồng Kông · 1930
-            </p>
-          </div>
+        {/* Left Architectural Lacquer Sidebar Rail */}
+        <aside className="relative z-10 flex w-full flex-col justify-between border-gold/25 bg-gradient-to-b from-[#160507]/90 via-[#120405]/86 to-[#0d0203]/92 px-6 py-6 backdrop-blur-md lg:min-h-dvh lg:w-[400px] lg:shrink-0 lg:border-r lg:px-8 lg:py-8">
+          {/* Subtle Art Deco double hairline on right border (desktop) */}
+          <span
+            aria-hidden
+            className="pointer-events-none hidden lg:block lg:absolute lg:inset-y-4 lg:right-[4px] lg:w-px lg:bg-gold/15"
+          />
 
-          {/* Inline compact player badge + name input */}
-          <div className="panel panel-gilt flex items-center gap-3 p-3">
-            <Avatar name={trimmedName || 'Khách'} idx={0} />
-            <label className="min-w-0 flex-1">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-gold/75">
-                Danh xưng của bạn
-              </span>
-              <input
-                value={name}
-                onChange={(e) => handleNameChange(e.target.value)}
-                maxLength={20}
-                placeholder="Nhập tên…"
-                className="mt-0.5 w-full bg-transparent font-display text-base font-bold text-pearl placeholder:text-pearl/35 focus:outline-none"
-              />
-            </label>
-          </div>
+          <div className="space-y-6">
+            {/* Brand Lockup */}
+            <div className="animate-fade-up space-y-2.5">
+              <BeikaoLogo />
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.28em] text-gold/75">
+                <span>◆</span>
+                <span>Thượng Hải · Hồng Kông · 1930</span>
+              </div>
+              <GoldRule className="pt-1 opacity-75">❖</GoldRule>
+            </div>
 
-          {/* Vertical PC/Indie style game menu */}
-          <nav className="flex flex-col gap-1.5" aria-label="Menu chính">
-            <MenuItem
-              primary
-              label="🤖 Chơi ngay với Bot"
-              sub="Vào thẳng bàn 3 Bot · chơi thử 1 mình"
-              onClick={handleQuickBot}
-            />
-            <MenuItem
-              label="Tạo sảnh riêng"
-              sub="Làm Cái · chọn chế độ & mức cược"
-              onClick={() => openModal('create')}
-            />
-            <MenuItem
-              label="Tìm sảnh công khai"
-              badge={
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-jade/45 bg-jade/15 px-2 py-0.5 text-[11px] font-bold text-jade">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-jade" />
-                  {rooms.length} đang mở
+            {/* Compact VIP Player Pass */}
+            <div className="group flex items-center gap-3 rounded-[3px] border border-gold/30 bg-black/40 px-3.5 py-2.5 transition focus-within:border-gold-light focus-within:bg-black/55">
+              <Avatar name={trimmedName || 'Khách'} idx={0} />
+              <label className="min-w-0 flex-1">
+                <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-gold/70">
+                  Danh xưng của bạn
                 </span>
-              }
-              onClick={() => openModal('browse')}
-            />
-            <MenuItem label="Vào bằng mã phòng" onClick={() => openModal('join')} />
-            <MenuItem label="Tủ đồ & Giao diện" onClick={() => openModal('looks')} />
-            <MenuItem label="Luật chơi & Bảng điểm" onClick={() => openModal('rules')} />
-          </nav>
+                <input
+                  value={name}
+                  onChange={(e) => handleNameChange(e.target.value)}
+                  maxLength={20}
+                  placeholder="Nhập tên người chơi…"
+                  className="mt-0.5 w-full bg-transparent font-display text-base font-bold text-pearl placeholder:text-pearl/35 focus:outline-none"
+                />
+              </label>
+            </div>
 
-          {!canEnter && (
-            <p className="text-xs font-semibold text-gold-light/85">
-              Nhập danh xưng ở trên trước khi tạo hoặc vào bàn.
-            </p>
-          )}
-        </div>
+            {/* Tier 1: Primary Play CTAs */}
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={handleQuickBot}
+                className="btn-gold group flex w-full items-center justify-between gap-3 rounded-[3px] px-4 py-3.5 text-left transition-transform active:scale-[0.99]"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-[2px] bg-black/15 text-[#2a1704]">
+                    <IconBot size={20} />
+                  </span>
+                  <div>
+                    <div className="font-display text-sm font-black uppercase tracking-wider text-[#231303]">
+                      Chơi ngay với Bot
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#3a2208]/85">
+                      Vào thẳng bàn 3 Bot · thử ngay 1 mình
+                    </div>
+                  </div>
+                </div>
+                <span className="text-base font-bold text-[#2a1704] transition-transform group-hover:translate-x-0.5">
+                  →
+                </span>
+              </button>
 
-        {/* Footer note */}
-        <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-pearl/40">
-          <span>Chip ảo, giải trí lành mạnh. Cái chia bài công bằng theo provably-fair.</span>
-          <GoldText className="font-display text-[11px] font-bold tracking-[0.2em]">BEIKAO · 三張</GoldText>
-        </footer>
+              <button
+                type="button"
+                onClick={() => openModal('create')}
+                className="btn-ghost group flex w-full items-center justify-between gap-3 rounded-[3px] px-4 py-3 text-left transition"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-[2px] border border-gold/30 bg-gold/10 text-gold-light">
+                    <IconCrown size={19} />
+                  </span>
+                  <div>
+                    <div className="font-display text-sm font-extrabold uppercase tracking-wider text-gold-light">
+                      Tạo sảnh riêng
+                    </div>
+                    <div className="text-[11px] text-pearl/60">
+                      Làm Cái · chọn chế độ, luật & khóa PIN
+                    </div>
+                  </div>
+                </div>
+                <span className="text-gold/70 transition-transform group-hover:translate-x-0.5 group-hover:text-gold-light">
+                  →
+                </span>
+              </button>
+            </div>
+
+            {/* Tier 2: Clean Editorial PC-Game Menu Links */}
+            <nav className="divide-y divide-gold/15 border-y border-gold/20" aria-label="Menu phụ">
+              <RailItem
+                icon={<IconCompass size={17} />}
+                label="Tìm sảnh công khai"
+                badge={
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-jade/45 bg-jade/15 px-2 py-0.5 text-[11px] font-bold text-jade">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-jade" />
+                    {rooms.length} mở
+                  </span>
+                }
+                onClick={() => openModal('browse')}
+              />
+              <RailItem
+                icon={<IconKey size={17} />}
+                label="Vào bằng mã phòng"
+                onClick={() => openModal('join')}
+              />
+              <RailItem
+                icon={<IconPalette size={17} />}
+                label="Tủ đồ & Giao diện"
+                onClick={() => openModal('looks')}
+              />
+              <RailItem
+                icon={<IconScroll size={17} />}
+                label="Luật chơi & Bảng điểm"
+                onClick={() => openModal('rules')}
+              />
+            </nav>
+
+            {!canEnter && (
+              <p className="text-xs font-medium text-gold-light/80">
+                Nhập danh xưng ở trên trước khi tạo hoặc tham gia sảnh cùng bạn bè.
+              </p>
+            )}
+          </div>
+
+          <footer className="mt-6 border-t border-gold/15 pt-3 text-[11px] leading-relaxed text-pearl/45">
+            Chip ảo, giải trí lành mạnh. Cái chia bài công bằng theo provably-fair.
+          </footer>
+        </aside>
+
+        {/* Right open stage showcase (lets the live 3D salon breathe cleanly) */}
+        <div className="hidden flex-1 lg:block" aria-hidden />
       </main>
 
       {/* Modals */}
@@ -292,44 +374,35 @@ export function HomePage() {
   );
 }
 
-function MenuItem({
+function RailItem({
+  icon,
   label,
-  sub,
   badge,
-  primary = false,
   onClick,
 }: {
+  icon: React.ReactNode;
   label: string;
-  sub?: string;
   badge?: React.ReactNode;
-  primary?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`group relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-[3px] border px-4 py-3 text-left transition-all duration-150 hover:translate-x-1 ${
-        primary
-          ? 'border-gold-light/80 bg-gradient-to-r from-[#d9b25e]/30 via-[#d9b25e]/15 to-transparent shadow-soft hover:from-[#d9b25e]/45'
-          : 'border-gold/20 bg-black/35 hover:border-gold/65 hover:bg-gold/10'
-      }`}
+      className="group relative flex w-full items-center justify-between gap-3 py-3 pl-2 pr-1 text-left transition-all hover:bg-gold/10 hover:pl-3.5"
     >
-      {/* Sliding gold accent bar on hover */}
       <span
         aria-hidden
-        className={`absolute inset-y-0 left-0 w-1 transition-all duration-150 ${
-          primary ? 'bg-gold-light' : 'scale-y-0 bg-gold group-hover:scale-y-100'
-        }`}
+        className="absolute inset-y-2 left-0 w-0.5 scale-y-0 bg-gold-light transition-transform duration-150 group-hover:scale-y-100"
       />
-      <div className="min-w-0 pl-1">
-        <div className={`font-display text-base font-extrabold tracking-wide ${primary ? 'text-gold-light' : 'text-pearl group-hover:text-gold-light'}`}>
+      <span className="flex items-center gap-3">
+        <span className="text-gold/75 transition-colors group-hover:text-gold-light">{icon}</span>
+        <span className="font-display text-[15px] font-bold tracking-wide text-pearl/90 transition-colors group-hover:text-gold-light">
           {label}
-        </div>
-        {sub && <div className="mt-0.5 text-[11px] text-pearl/60">{sub}</div>}
-      </div>
+        </span>
+      </span>
       {badge ?? (
-        <span className="text-gold/60 transition-transform group-hover:translate-x-0.5 group-hover:text-gold-light">
+        <span className="text-xs text-gold/45 transition-transform group-hover:translate-x-0.5 group-hover:text-gold-light">
           →
         </span>
       )}

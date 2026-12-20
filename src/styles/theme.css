@@ -590,15 +590,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(180deg, rgba(24, 9, 8, 0.9), rgba(12, 4, 5, 0.95));
-  padding: 4px 12px 4px 5px;
+  white-space: nowrap;
+  background: linear-gradient(180deg, rgba(24, 9, 8, 0.92), rgba(12, 4, 5, 0.96));
+  padding: 5px 12px 5px 6px;
   border-radius: 4px;
-  border: 1px solid rgba(217, 176, 87, 0.5);
+  border: 1px solid rgba(217, 176, 87, 0.52);
   box-shadow:
     0 6px 16px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(246, 228, 170, 0.16);
-  /* Plays once when a seat mounts — a player joining the felt eases in rather
-     than popping into existence (the node is keyed by player id). */
   animation: seatIn 0.42s cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
 
@@ -1181,9 +1180,7 @@
   font-weight: 700;
   color: var(--pearl);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 110px;
+  max-width: 196px;
 }
 /* Per-seat bet pot: towering 3D rectangular Macau/Hong Kong casino plaques
    (inspired by The Poker Saint's stark ivory & onyx plaque stacks). */

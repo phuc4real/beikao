@@ -8,21 +8,16 @@ import type { Card } from '@/features/cao';
 const FLIP_HALF_MS = ANIM.flipHalfMs;
 
 /**
- * A seat card that animates: it cascades in face-down when dealt ("chia bài"),
- * then flips to reveal its face at REVEAL ("lật bài").
+ * A seat card that animates: it whips out face-down from the physical DeckShoe
+ * on the felt ("chia bài"), snaps into its slot, then lifts and flips to reveal
+ * its face at REVEAL ("lật bài") with a specular sheen sweep on landing.
  *
- * The flip is a midpoint face-swap: the card turns edge-on (rotateY 90°), the
- * single rendered face swaps from back to front, then it turns back to flat.
- * Only ONE face is ever in the DOM — deliberately NOT the classic coplanar
- * two-face `preserve-3d` + `backface-visibility` flip, which mis-renders
- * (mirrored or wrong face) on some GPU / display-scaling combos.
+ * The flip is a midpoint face-swap: the card lifts and turns edge-on (rotateY
+ * 90°), the single rendered face swaps from back to front, then it snaps back
+ * flat with a light flash. Only ONE face is ever in the DOM — deliberately NOT
+ * the classic coplanar two-face `preserve-3d` + `backface-visibility` flip,
+ * which mis-renders on some GPU / display-scaling combos.
  *
- * - `flyIn` makes the deal-in a flight from the deck (the felt centre) to the
- *   card's resting spot, instead of the default drop-in-place.
- * - `dealDelayMs` staggers the deal-in cascade across seats/cards.
- * - `flipDelayMs` staggers the reveal flip once `revealed` becomes true.
- * - `className` lets callers add win/lose dressing (`card-glow` / `card-dim`)
- *   and fan transforms without touching the flip internals.
  * Remount the component per round (via a round-keyed `key`) so the deal-in
  * cascade replays each new round.
  */
@@ -47,33 +42,44 @@ export function TableCard({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<'down' | 'edge' | 'up'>('down');
+  const [sheen, setSheen] = useState(false);
 
   useEffect(() => {
     if (!revealed) {
       setStage('down');
+      setSheen(false);
       return;
     }
     const t1 = setTimeout(() => setStage('edge'), flipDelayMs);
-    const t2 = setTimeout(() => setStage('up'), flipDelayMs + FLIP_HALF_MS);
+    const t2 = setTimeout(() => {
+      setStage('up');
+      setSheen(true);
+    }, flipDelayMs + FLIP_HALF_MS);
+    const t3 = setTimeout(() => setSheen(false), flipDelayMs + FLIP_HALF_MS + ANIM.sheenMs);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(t3);
     };
   }, [revealed, flipDelayMs]);
 
-  // Fly-in cards launch from the felt centre (the "deck"): measure this card's
-  // offset back to it before first paint so the deal-fly keyframes know where
-  // to start. (The from-state only scales/rotates around the centre, so the
-  // measured centre is already the resting centre.)
+  // Fly-in cards launch directly from the physical DeckShoe (falling back to
+  // the felt centre if the shoe isn't mounted): measure this card's offset back
+  // to the deck before first paint so the arced deal-fly keyframes know the
+  // exact launch vector and whip-spin direction.
   useLayoutEffect(() => {
     if (!flyIn) return;
     const el = boxRef.current;
-    const felt = document.querySelector('.felt-inner');
-    if (!el || !felt) return; // no felt on screen → degrade to a pop-in-place
-    const f = felt.getBoundingClientRect();
+    const origin = document.querySelector('.deck-shoe') ?? document.querySelector('.felt-inner');
+    if (!el || !origin) return;
+    const f = origin.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    el.style.setProperty('--deal-dx', `${f.left + f.width / 2 - (r.left + r.width / 2)}px`);
-    el.style.setProperty('--deal-dy', `${f.top + f.height / 2 - (r.top + r.height / 2)}px`);
+    const dx = f.left + f.width / 2 - (r.left + r.width / 2);
+    const dy = f.top + f.height / 2 - (r.top + r.height / 2);
+    const rot = Math.max(-34, Math.min(34, -dx * 0.09)) || -18;
+    el.style.setProperty('--deal-dx', `${dx}px`);
+    el.style.setProperty('--deal-dy', `${dy}px`);
+    el.style.setProperty('--deal-rot', `${rot.toFixed(1)}deg`);
   }, [flyIn]);
 
   return (
@@ -82,8 +88,11 @@ export function TableCard({
       className={`card3d cardbox ${flyIn ? 'deal-fly' : 'deal-in'} relative ${CARD_SIZE_CLASS[size]} ${className}`}
       style={{ animationDelay: `${dealDelayMs}ms`, ...style }}
     >
-      <div className={`flip-half absolute inset-0 ${stage === 'edge' ? 'edge' : ''}`}>
+      <div
+        className={`flip-half absolute inset-0 ${stage === 'edge' ? 'edge' : ''} ${sheen ? 'just-flipped' : ''}`}
+      >
         <PlayingCard card={card} faceDown={stage !== 'up'} size={size} />
+        {sheen && <span className="card-sheen" aria-hidden />}
       </div>
     </div>
   );

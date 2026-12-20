@@ -55,49 +55,116 @@ body {
 
 /* ── Card animations ───────────────────────────────────────────────────── */
 
-/* "Chia bài": cards drop/scale into their seat, staggered for a dealt cascade. */
+/* "Chia bài" fallback: drop/snap into place when there's no felt/deck to fly from. */
 @keyframes deal-in {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(-36px) scale(0.8) rotate(-6deg);
+    transform: translateY(-42px) scale(0.78) rotate(-8deg);
   }
-  to {
+  82% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.03) rotate(0.5deg);
+  }
+  100% {
     opacity: 1;
     transform: none;
   }
 }
 
-/* "Chia bài" v2: a dealt card flies face-down from the deck (felt centre) to
-   its seat. --deal-dx/--deal-dy (offset back to the deck) are measured per
-   card by TableCard right before first paint. */
+/* "Chia bài" v3 (Thần Bài whip-deal): card launches out of the physical DeckShoe
+   with directional spin (--deal-rot), arcs high mid-flight with a lifted shadow,
+   then snaps crisply onto its felt slot with a subtle settle bounce. */
 @keyframes deal-fly {
-  from {
+  0% {
     opacity: 0;
-    transform: translate(var(--deal-dx, 0px), var(--deal-dy, 0px)) rotate(-14deg) scale(0.6);
+    transform: translate(var(--deal-dx, 0px), var(--deal-dy, 0px)) rotate(var(--deal-rot, -18deg)) scale(0.56);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
   }
-  20% {
+  16% {
     opacity: 1;
   }
-  to {
+  52% {
+    opacity: 1;
+    transform: translate(calc(var(--deal-dx, 0px) * 0.42), calc(var(--deal-dy, 0px) * 0.42 - 26px))
+      rotate(calc(var(--deal-rot, -18deg) * 0.45)) scale(0.96);
+    filter: drop-shadow(0 22px 18px rgba(0, 0, 0, 0.55));
+  }
+  86% {
+    opacity: 1;
+    transform: translate(0, 2px) scale(1.04) rotate(0.6deg);
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  }
+  100% {
     opacity: 1;
     transform: none;
+    filter: none;
   }
 }
 
 .card3d {
-  perspective: 700px;
+  perspective: 820px;
 }
 
-/* "Lật bài": midpoint-swap flip — the card turns edge-on, TableCard swaps the
-   rendered face at 90°, then it turns back. Only one face is ever rendered, so
-   there's no preserve-3d / backface-visibility pair to mis-render (mirrored or
-   wrong faces on some GPU + display-scaling combos). Half-duration must match
-   FLIP_HALF_MS in TableCard.tsx. */
+/* "Lật bài" v2: midpoint-swap flip upgraded with a theatrical lift off the felt
+   before turning edge-on, then snapping back flat with a specular sheen sweep.
+   Only one face is ever in the DOM (avoids preserve-3d / backface-visibility GPU
+   glitches). Half-duration matches FLIP_HALF_MS in TableCard.tsx. */
 .flip-half {
-  transform: rotateY(0deg);
+  transform: translateY(0) scale(1) rotateY(0deg);
+  transform-origin: center center;
 }
 .flip-half.edge {
-  transform: rotateY(90deg);
+  transform: translateY(-13px) scale(1.09) rotateY(90deg);
+  filter: drop-shadow(0 18px 16px rgba(0, 0, 0, 0.58));
+}
+.flip-half.just-flipped {
+  animation: card-land-snap 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes card-land-snap {
+  0% {
+    transform: translateY(-6px) scale(1.05);
+  }
+  65% {
+    transform: translateY(1px) scale(0.99);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Diagonal specular sheen sweeping across a freshly flipped card face */
+.card-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--w) * 0.1);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+.card-sheen::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 252, 232, 0.72) 48%,
+    rgba(255, 255, 255, 0.95) 52%,
+    rgba(244, 227, 168, 0.45) 58%,
+    transparent 72%
+  );
+  transform: translateX(-115%);
+  animation: card-sheen-sweep var(--anim-sheen, 420ms) cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+@keyframes card-sheen-sweep {
+  from {
+    transform: translateX(-115%);
+  }
+  to {
+    transform: translateX(120%);
+  }
 }
 
 /* Floating emoji reactions drifting up and fading out. */
@@ -125,16 +192,18 @@ body {
      (set by applyAnimationVars at startup); the literals here are fallbacks that
      mirror src/config/animation.ts. Tune pacing in that file, not here. */
   .deal-in {
-    animation: deal-in var(--anim-deal-in, 240ms) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    animation: deal-in var(--anim-deal-in, 260ms) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
   }
   .deal-fly {
-    animation: deal-fly var(--anim-deal-flight, 300ms) cubic-bezier(0.25, 0.8, 0.3, 1) backwards;
+    animation: deal-fly var(--anim-deal-flight, 360ms) cubic-bezier(0.22, 0.84, 0.28, 1) backwards;
     will-change: transform;
   }
   .flip-half {
-    transition: transform var(--anim-flip-half, 130ms) ease-out; /* edge → flat (face just swapped) */
+    transition:
+      transform var(--anim-flip-half, 150ms) cubic-bezier(0.18, 0.88, 0.32, 1),
+      filter var(--anim-flip-half, 150ms) ease-out; /* edge → flat */
   }
   .flip-half.edge {
-    transition-timing-function: ease-in; /* flat → edge (accelerate into the turn) */
+    transition-timing-function: cubic-bezier(0.65, 0, 0.85, 0.45); /* flat → edge (lift & accelerate) */
   }
 }

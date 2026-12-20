@@ -6,7 +6,10 @@ import { FairnessBadge } from '@/components/FairnessBadge';
 import { handLabel } from '@/components/handLabel';
 import { ANIM } from '@/config/animation';
 import { loadRounds, saveRounds } from '@/features/history/db';
-import type { RoundView } from '@/features/room/types';
+import type { PlayerView, RoundView } from '@/features/room/types';
+
+const EMPTY_HISTORY: RoundView[] = [];
+const EMPTY_PLAYERS: PlayerView[] = [];
 
 /**
  * Merge the live (snapshot) history with rounds persisted in IndexedDB, so the
@@ -45,7 +48,7 @@ function usePersistentHistory(roomId: string, live: RoundView[]): RoundView[] {
 
 export function HistoryPanel() {
   const roomId = useGame((s) => s.room?.id ?? '');
-  const live = useGame((s) => s.room?.history ?? []);
+  const live = useGame((s) => s.room?.history ?? EMPTY_HISTORY);
   const history = usePersistentHistory(roomId, live);
   const [replay, setReplay] = useState<RoundView | null>(null);
 
@@ -72,7 +75,7 @@ export function HistoryPanel() {
 }
 
 function ReplayModal({ round, onClose }: { round: RoundView; onClose: () => void }) {
-  const players = useGame((s) => s.room?.players ?? []);
+  const players = useGame((s) => s.room?.players ?? EMPTY_PLAYERS);
   const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? id.slice(0, 6);
   const order = round.dealOrder ?? Object.keys(round.hands ?? {});
 

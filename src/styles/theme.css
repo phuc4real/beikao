@@ -1,42 +1,44 @@
 /* ============================================================
-   BEIKAO — "Lacquer & Gold" design system (UI v2)
-   Tokens + atmospheric stage + shared component treatments.
-   Ported from design_handoff_beikao/styles.css + screens.css.
-   NOTE: hex values are duplicated in tailwind.config.js — keep in sync.
+   BEIKAO — "1930s Shanghai Art Deco × Thần Bài" design system
+   Mahogany lacquer, brushed champagne brass, cinnabar chop-seal
+   red, and vintage baize emerald. Architectural stepped frames,
+   sunburst motifs, and crisp engraved typography.
    ============================================================ */
 
 :root {
-  /* Lacquer reds (sơn mài) */
-  --lacquer: #6b0f17;
-  --lacquer-deep: #4a0a10;
-  --lacquer-bright: #8a141d;
-  --ox: #2a0608;
-  --ink: #170406;
-  --ink-true: #0c0204;
+  /* Mahogany / Obsidian Salon Lacquer */
+  --lacquer: #521315;
+  --lacquer-deep: #2e0b0d;
+  --lacquer-bright: #751b1f;
+  --ox: #1c0809;
+  --ink: #120607;
+  --ink-true: #0a0304;
 
-  /* Gold leaf */
-  --gold: #d9b25e;
-  --gold-light: #f4e3a8;
-  --gold-mid: #c79a44;
-  --gold-deep: #8a6420;
-  --gold-shadow: #5b3f12;
+  /* Brushed Champagne Brass & Gold Leaf */
+  --gold: #d9b057;
+  --gold-light: #f6e4aa;
+  --gold-mid: #c5953c;
+  --gold-deep: #855e1d;
+  --gold-shadow: #4f350d;
 
-  /* Pearl / cream */
-  --pearl: #f6efe0;
-  --pearl-2: #ece0c8;
-  --card: #faf6ec;
-  --card-edge: #e6d9bc;
+  /* Tuxedo Ivory / Parchment */
+  --pearl: #f7efe0;
+  --pearl-2: #e7d9bc;
+  --card: #faf5e8;
+  --card-edge: #e5d7b8;
 
-  /* Accents */
-  --jade: #3f9d77;
-  --jade-deep: #1f6b4c;
-  --suit-red: #b3242b;
-  --suit-blk: #221a17;
+  /* Accents: Baize Emerald + Cinnabar Chop-Seal Red */
+  --jade: #3f9c74;
+  --jade-deep: #1d6446;
+  --seal-red: #c42028;
+  --seal-red-deep: #851218;
+  --suit-red: #b82028;
+  --suit-blk: #1e1614;
 
   /* Gradients */
-  --grad-gold: linear-gradient(160deg, var(--gold-light) 0%, var(--gold) 38%, var(--gold-mid) 60%, var(--gold-deep) 100%);
-  --grad-gold-soft: linear-gradient(160deg, #fbf0c8 0%, var(--gold) 55%, var(--gold-mid) 100%);
-  --grad-lacquer: radial-gradient(120% 100% at 50% 0%, var(--lacquer-bright) 0%, var(--lacquer) 30%, var(--lacquer-deep) 72%, var(--ox) 100%);
+  --grad-gold: linear-gradient(155deg, #fff1be 0%, #e4be66 36%, #c5953c 64%, #8d631e 100%);
+  --grad-gold-soft: linear-gradient(155deg, #fcf0c4 0%, #d9b057 55%, #b88934 100%);
+  --grad-lacquer: radial-gradient(125% 95% at 50% 8%, #5e1b16 0%, #340e0e 38%, #1a0708 75%, #0c0304 100%);
 
   /* Type — Be Vietnam Pro renders all Vietnamese diacritics reliably;
      the serif is used ONLY for the Latin "BEIKAO" wordmark */
@@ -44,10 +46,11 @@
   --logo: 'Playfair Display', Georgia, serif;
   --ui: 'Be Vietnam Pro', system-ui, sans-serif;
 
-  /* Shadow */
-  --sh-card: 0 18px 40px -12px rgba(0, 0, 0, 0.6), 0 3px 8px rgba(0, 0, 0, 0.4);
-  --sh-soft: 0 10px 30px -8px rgba(0, 0, 0, 0.5);
-  --gold-line: rgba(217, 178, 94, 0.5);
+  /* Shadows & Brass Hairlines */
+  --sh-card: 0 18px 40px -12px rgba(0, 0, 0, 0.68), 0 3px 8px rgba(0, 0, 0, 0.48);
+  --sh-soft: 0 14px 36px -10px rgba(0, 0, 0, 0.72), 0 2px 6px rgba(0, 0, 0, 0.5);
+  --gold-line: rgba(217, 176, 87, 0.56);
+  --gold-line-soft: rgba(217, 176, 87, 0.24);
 
   /* Fluid type — clamp(min, base + vw, max). Mirrored into tailwind.config.js
      as the `text-fluid-*` / `text-hero` utilities. Apply to large display text
@@ -101,12 +104,122 @@
   z-index: 0;
 }
 .motif-fret {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><g fill='none' stroke='%23d9b25e' stroke-width='2'><path d='M10 10h25v25h-15v-15h-5v20h25'/><path d='M45 45h25v25'/></g></svg>");
-  background-size: 110px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><g fill='none' stroke='%23d9b057' stroke-width='1.4'><path d='M0 96A48 48 0 0 1 96 96M14 96A34 34 0 0 1 82 96M28 96A20 20 0 0 1 68 96M48 96V48M48 96L14 62M48 96L82 62'/><path d='M-48 48A48 48 0 0 1 48 48M48 48A48 48 0 0 1 144 48'/></g></svg>");
+  background-size: 96px 96px;
+  opacity: 0.085;
 }
 .motif-cloud {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><g fill='none' stroke='%23d9b25e' stroke-width='1.5'><path d='M20 60c0-12 18-12 18 0 8-6 18 2 12 10-2 8-16 6-16-2'/><path d='M80 30c0-10 14-10 14 0 7-5 15 2 10 8'/></g></svg>");
   background-size: 200px;
+}
+
+/* HomePage 1930s Shanghai Ballroom Art Deco sunburst architectural backdrop */
+.deco-home-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: 0.9;
+}
+
+/* ---------- 1930s Art Deco Grand Gambling Salon backdrop (in-game) ----------
+   Inspired by The Poker Saint: warm mahogany & amber theatrical ballroom,
+   sunburst fanlight window, palms, brass stanchions, crimson velvet ropes,
+   formalwear spectator silhouettes, and dramatic full-room reveal VFX. */
+.bk-salon {
+  background: radial-gradient(125% 95% at 50% 18%, #6d2417 0%, #3d0f11 40%, #1d0709 78%, #0e0304 100%);
+}
+.bk-salon .bk-motif {
+  opacity: 0.032;
+}
+.salon-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: 0.94;
+}
+/* Warm diagonal Art Deco slatted light shafts across the room */
+.salon-light-shafts {
+  position: absolute;
+  inset: -10%;
+  z-index: 1;
+  background:
+    radial-gradient(62% 52% at 50% 34%, rgba(255, 224, 152, 0.16) 0%, rgba(217, 156, 62, 0.05) 48%, transparent 76%),
+    repeating-linear-gradient(
+      118deg,
+      transparent 0 54px,
+      rgba(255, 225, 160, 0.025) 54px 72px,
+      transparent 72px 132px
+    );
+  pointer-events: none;
+}
+/* Full-room dramatic reveal VFX — golden vertical light beams (Cào 9 / Win) */
+.salon-vfx-gold-beams {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background:
+    radial-gradient(80% 70% at 50% 45%, rgba(255, 246, 184, 0.34) 0%, rgba(255, 214, 92, 0.14) 55%, transparent 82%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 42px,
+      rgba(255, 244, 178, 0.16) 42px 76px,
+      transparent 76px 112px,
+      rgba(255, 232, 130, 0.22) 112px 136px
+    );
+  mix-blend-mode: screen;
+  animation: salonGoldBeams 1.9s ease-out both;
+}
+/* Full-room dramatic reveal VFX — crimson & ink cinema speed-lines (Ba Tiên) */
+.salon-vfx-crimson-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background:
+    radial-gradient(45% 45% at 50% 42%, rgba(255, 242, 210, 0.32) 0%, transparent 65%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(215, 24, 34, 0.32) 0 18px,
+      rgba(12, 2, 4, 0.42) 18px 28px,
+      rgba(240, 48, 42, 0.22) 28px 52px,
+      transparent 52px 68px
+    );
+  animation: salonCrimsonBurst 1.8s ease-out both;
+}
+@keyframes salonGoldBeams {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  75% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0.28;
+  }
+}
+@keyframes salonCrimsonBurst {
+  0% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  72% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0.32;
+  }
 }
 
 /* ---------- gold text ---------- */
@@ -119,103 +232,159 @@
   padding-right: 0.06em;
 }
 
-/* ---------- button treatments (layout comes from Tailwind in ui.tsx) ---------- */
+/* ---------- Art Deco engraved brass & mahogany buttons ---------- */
 .btn-gold {
+  position: relative;
   background: var(--grad-gold);
-  color: #3a2606;
+  color: #261603;
+  border: 1px solid #f5e2a4;
   box-shadow:
-    0 6px 16px -4px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -2px 6px rgba(120, 80, 10, 0.5);
-  border: 1px solid var(--gold-deep);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+    0 6px 18px -4px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 5px rgba(105, 68, 8, 0.55),
+    0 0 0 1px #4f350d;
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.45);
+  letter-spacing: 0.04em;
 }
 .btn-gold:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(1.07);
   box-shadow:
-    0 10px 24px -6px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    0 10px 26px -6px rgba(0, 0, 0, 0.7),
+    0 0 18px -4px rgba(246, 228, 170, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 0 0 1px #6e4d14;
 }
 
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.04);
+  background: linear-gradient(180deg, rgba(32, 12, 11, 0.72), rgba(16, 6, 7, 0.84));
   color: var(--gold-light);
   border: 1px solid var(--gold-line);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 228, 170, 0.14),
+    0 4px 12px -4px rgba(0, 0, 0, 0.55);
+  letter-spacing: 0.03em;
 }
 .btn-ghost:hover:not(:disabled) {
-  background: rgba(217, 178, 94, 0.12);
-  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(217, 176, 87, 0.2), rgba(140, 96, 28, 0.16));
+  border-color: var(--gold-light);
+  color: #fff6d6;
 }
 
 .btn-jade {
-  background: linear-gradient(160deg, #4fb98c, var(--jade) 55%, var(--jade-deep));
-  color: #eafff5;
-  border: 1px solid var(--jade-deep);
+  background: linear-gradient(155deg, #52b88c 0%, var(--jade) 52%, var(--jade-deep) 100%);
+  color: #f0fff8;
+  border: 1px solid #7fe0b6;
   box-shadow:
-    0 6px 16px -4px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+    0 6px 18px -4px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 0 1px #103d2a;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  letter-spacing: 0.04em;
 }
 .btn-jade:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: brightness(1.08);
 }
 
 .btn-danger {
-  background: linear-gradient(160deg, #c4373f, #8e1f26 60%, #6b1419);
-  color: #ffe9e7;
-  border: 1px solid #5a1014;
+  background: linear-gradient(155deg, #d42c34 0%, #99171e 58%, #630c11 100%);
+  color: #fff0ee;
+  border: 1px solid #f07d82;
   box-shadow:
-    0 6px 16px -4px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+    0 6px 18px -4px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 0 1px #42070b;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.04em;
 }
 .btn-danger:hover:not(:disabled) {
   filter: brightness(1.1);
 }
 
-/* ---------- gold framed panel ---------- */
+/* ---------- 1930s Art Deco Stepped Brass & Mahogany Panel ---------- */
 .panel {
-  background: linear-gradient(180deg, rgba(40, 8, 10, 0.86), rgba(20, 4, 6, 0.94));
+  background: linear-gradient(180deg, rgba(29, 11, 10, 0.9), rgba(14, 5, 6, 0.95));
   border: 1px solid var(--gold-line);
-  border-radius: 16px;
+  border-radius: 4px;
   box-shadow:
     var(--sh-soft),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(246, 228, 170, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
   position: relative;
 }
+/* Double engraved brass hairline + 4 Art Deco corner L-brackets */
 .panel-gilt::before {
   content: '';
   position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(217, 178, 94, 0.25);
-  border-radius: 11px;
+  inset: 4px;
+  border: 1px solid rgba(217, 176, 87, 0.28);
+  border-radius: 2px;
   pointer-events: none;
 }
-
-/* gold-line pill (tags / chips) */
-.pill {
-  background: rgba(12, 2, 4, 0.55);
-  border: 1px solid rgba(217, 178, 94, 0.3);
-  color: var(--pearl-2);
+.panel-gilt::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--gold-light), var(--gold-light)) top left / 12px 2px no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) top left / 2px 12px no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) top right / 12px 2px no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) top right / 2px 12px no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) bottom left / 12px 2px no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) bottom left / 2px 12px no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) bottom right / 12px 2px no-repeat,
+    linear-gradient(var(--gold-light), var(--gold-light)) bottom right / 2px 12px no-repeat;
 }
 
-/* hairline gold divider with center ornament */
+/* Engraved brass-line pill / nameplate tag */
+.pill {
+  background: rgba(14, 5, 6, 0.78);
+  border: 1px solid rgba(217, 176, 87, 0.42);
+  color: var(--pearl-2);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(246, 228, 170, 0.1);
+}
+
+/* Art Deco stepped double hairline divider with diamond ornament */
 .gold-rule {
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: var(--gold);
+  gap: 12px;
+  color: var(--gold-light);
+  letter-spacing: 0.18em;
 }
 .gold-rule::before,
 .gold-rule::after {
   content: '';
-  height: 1px;
+  height: 3px;
   flex: 1;
-  background: linear-gradient(90deg, transparent, var(--gold-line), transparent);
+  border-top: 1px solid rgba(217, 176, 87, 0.55);
+  border-bottom: 1px solid rgba(217, 176, 87, 0.22);
 }
 
-/* ---------- gold coin disc ---------- */
+/* ---------- Art Deco Cinnabar Chop Seal (Thần Bài / The Poker Saint signature) ---------- */
+.deco-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border: 2px solid var(--seal-red);
+  border-radius: 3px;
+  background: rgba(250, 244, 230, 0.94);
+  color: var(--seal-red);
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 10px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  box-shadow:
+    inset 0 0 0 1px rgba(196, 32, 40, 0.28),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+  transform: rotate(-3deg);
+}
+
+/* ---------- gold coin / brass token ---------- */
 .coin {
   display: inline-flex;
   align-items: center;
@@ -224,14 +393,15 @@
   height: 30px;
   border-radius: 50%;
   flex: 0 0 auto;
-  background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 55%, var(--gold-deep));
+  background: radial-gradient(circle at 32% 28%, #fff4c6, var(--gold) 52%, var(--gold-deep));
   box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.6),
-    inset 0 -2px 3px rgba(90, 60, 10, 0.6),
-    0 2px 4px rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--gold-deep);
-  color: #3a2606;
-  font-weight: 800;
+    inset 0 1px 2px rgba(255, 255, 255, 0.7),
+    inset 0 -2px 3px rgba(80, 50, 8, 0.65),
+    0 0 0 1px rgba(246, 228, 170, 0.4),
+    0 3px 6px rgba(0, 0, 0, 0.5);
+  border: 1.5px solid var(--gold-shadow);
+  color: #2e1b04;
+  font-weight: 900;
   font-size: 14px;
   font-family: var(--ui);
 }
@@ -243,12 +413,12 @@
 
 /* ---------- scrollbars ---------- */
 *::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: rgba(217, 178, 94, 0.3);
-  border-radius: 9px;
+  background: rgba(217, 176, 87, 0.35);
+  border-radius: 2px;
 }
 *::-webkit-scrollbar-track {
   background: transparent;
@@ -258,12 +428,12 @@
 .bk-logo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
 }
 .bk-logo-mark {
-  width: 46px;
-  height: 46px;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.65));
 }
 .bk-logo-word {
   display: flex;
@@ -272,38 +442,39 @@
 }
 .bk-logo-name {
   font-family: var(--logo); /* Latin wordmark only */
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   padding-right: 0.12em;
   white-space: nowrap;
 }
 .bk-logo-tag {
   font-size: 10px;
+  font-weight: 700;
   color: var(--gold);
   letter-spacing: 0.28em;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
-/* ---------- lobby room cards ---------- */
+/* ---------- lobby room cards (VIP Salon Invitation Plaques) ---------- */
 .lb-room {
   text-align: left;
-  padding: 20px;
+  padding: 18px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
   transition:
     transform 0.18s ease,
     box-shadow 0.25s ease,
     border-color 0.25s ease;
 }
 .lb-room:hover:not(:disabled) {
-  transform: translateY(-4px);
-  border-color: var(--gold);
+  transform: translateY(-3px);
+  border-color: var(--gold-light);
   box-shadow:
-    0 18px 40px -12px rgba(0, 0, 0, 0.6),
-    0 0 0 1px var(--gold-line);
+    0 18px 40px -12px rgba(0, 0, 0, 0.78),
+    0 0 0 1px var(--gold);
 }
 .lb-room:disabled {
   cursor: not-allowed;
@@ -311,65 +482,73 @@
 }
 .lb-hot {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 12px;
+  right: 12px;
   font-size: 10px;
-  font-weight: 800;
-  background: linear-gradient(160deg, #ff6a3d, #c0392b);
-  color: #fff;
-  padding: 3px 8px;
-  border-radius: 6px;
-  letter-spacing: 0.1em;
-  box-shadow: 0 2px 8px rgba(192, 57, 43, 0.5);
+  font-weight: 900;
+  background: rgba(250, 244, 230, 0.95);
+  color: var(--seal-red);
+  border: 2px solid var(--seal-red);
+  padding: 2px 7px;
+  border-radius: 3px;
+  letter-spacing: 0.12em;
+  transform: rotate(4deg);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
 }
 .lb-bar {
-  height: 5px;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.4);
+  height: 4px;
+  border-radius: 1px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(217, 176, 87, 0.2);
   overflow: hidden;
 }
 .lb-bar-fill {
   height: 100%;
   background: var(--grad-gold);
-  border-radius: 5px;
 }
 .lb-live {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 1px;
+  transform: rotate(45deg);
   background: var(--jade);
-  box-shadow: 0 0 6px var(--jade);
+  box-shadow: 0 0 8px var(--jade);
   display: inline-block;
 }
 .lb-enter {
   color: var(--gold-light);
-  font-size: 13px;
-  font-weight: 600;
-  opacity: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.65;
   transition: opacity 0.2s;
 }
 .lb-room:hover:not(:disabled) .lb-enter {
   opacity: 1;
 }
 
-/* lacquer text input (forms + search) */
+/* Art Deco recessed obsidian text input */
 .lq-input {
-  background: rgba(12, 2, 4, 0.45);
-  border: 1px solid rgba(217, 178, 94, 0.25);
-  border-radius: 10px;
+  background: rgba(10, 3, 4, 0.68);
+  border: 1px solid rgba(217, 176, 87, 0.36);
+  border-radius: 3px;
   color: var(--pearl);
   font-family: var(--ui);
   outline: none;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
 }
 .lq-input::placeholder {
-  color: rgba(246, 239, 224, 0.4);
+  color: rgba(246, 239, 224, 0.38);
 }
 .lq-input:focus {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px rgba(217, 178, 94, 0.25);
+  border-color: var(--gold-light);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    0 0 0 2px rgba(217, 176, 87, 0.24);
 }
 
 /* ---------- avatars + seat pills (lobby list, table seats, chat) ---------- */
@@ -411,20 +590,32 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(20, 4, 6, 0.78);
-  padding: 5px 12px 5px 5px;
-  border-radius: 30px;
-  border: 1px solid rgba(217, 178, 94, 0.3);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(180deg, rgba(24, 9, 8, 0.9), rgba(12, 4, 5, 0.95));
+  padding: 4px 12px 4px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(217, 176, 87, 0.5);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(246, 228, 170, 0.16);
   /* Plays once when a seat mounts — a player joining the felt eases in rather
      than popping into existence (the node is keyed by player id). */
   animation: seatIn 0.42s cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
 
 /* ============================================================
-   Game table (the centerpiece): elliptical felt + arc seats +
-   betting bar + hand bar. Ported from the handoff's screens.css.
+   Game table (the centerpiece): 2.5D 1930s Art Deco Salon Table
+   Mahogany rail with inlaid ivory Greek-key meander pattern,
+   matte olive-emerald felt, painted white 3-card slots, physical
+   DeckShoe, and towering Macau/Hong Kong casino plaque stacks.
    ============================================================ */
+
+/* Full-viewport 3D Three.js / React Three Fiber salon canvas */
+.table-3d-host {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  touch-action: none;
+}
 
 .felt-wrap {
   flex: 1;
@@ -432,88 +623,304 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  padding: 10px 40px;
+  padding: 14px 40px 18px;
   min-height: 0;
 }
 .felt {
   position: relative;
-  width: min(900px, 92%);
-  aspect-ratio: 16 / 10.5;
-  border-radius: 50%/40%;
+  width: min(920px, 92%);
+  aspect-ratio: 16 / 10.2;
+  border-radius: 42px;
 }
-/* Portrait phones: a taller capsule felt so the seat arc (the `tall` SeatLayout
-   in seatGeometry.ts) wraps seats down the sides instead of squashing them
-   across a flat top edge. */
+/* Portrait phones: a taller capsule table so the seat arc (`tall` in
+   seatGeometry.ts) wraps seats down the sides instead of bunching at the top. */
 @media (orientation: portrait) and (max-width: 720px) {
   .felt {
     width: min(560px, 96%);
     aspect-ratio: 10 / 13;
-    border-radius: 44%/30%;
+    border-radius: 36px;
   }
 }
-/* Landscape phones are short — flatten the felt so it fills the limited height
-   rather than overflowing it. */
+/* Landscape phones are short — flatten the table so it fills the limited height. */
 @media (orientation: landscape) and (max-height: 520px) {
   .felt {
-    width: min(900px, calc(88vh * 16 / 9));
+    width: min(920px, calc(86vh * 16 / 9));
     aspect-ratio: 16 / 9;
+    border-radius: 30px;
   }
 }
+
+/* 3D beveled wooden apron/skirt beneath the table rim for 2.5D seated POV depth */
+.felt-skirt {
+  position: absolute;
+  left: 1.2%;
+  right: 1.2%;
+  top: 6%;
+  bottom: -16px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #3c180f 0%, #240c07 62%, #130504 100%);
+  border-bottom: 3px solid #0c0303;
+  box-shadow:
+    0 34px 72px -12px rgba(0, 0, 0, 0.92),
+    0 14px 26px rgba(0, 0, 0, 0.7),
+    inset 0 -3px 6px rgba(217, 178, 94, 0.14);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Mahogany wood rail inlaid with The Poker Saint's signature ivory Greek-key border */
 .felt-rim {
   position: absolute;
   inset: 0;
-  border-radius: 50%/40%;
-  background: linear-gradient(160deg, #3a0a0f, #240609);
+  border-radius: inherit;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><path d='M2 6h36v32H10V14h20v16H18v-8h4' fill='none' stroke='%23f4ead5' stroke-opacity='0.78' stroke-width='4.5' stroke-linecap='square' stroke-linejoin='miter'/></svg>")
+      repeat,
+    linear-gradient(168deg, #6b3622 0%, #4d2215 48%, #2e120b 100%);
+  background-size: 30px 30px, 100% 100%;
+  border: 2.5px solid #1b0906;
   box-shadow:
-    0 30px 70px -20px rgba(0, 0, 0, 0.85),
-    inset 0 2px 4px rgba(217, 178, 94, 0.2);
-  border: 10px solid transparent;
-  background-clip: padding-box;
+    inset 0 2px 2px rgba(255, 232, 185, 0.35),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.65),
+    0 0 0 2px rgba(217, 178, 94, 0.5);
+  z-index: 1;
+  pointer-events: none;
 }
-.felt-rim::before {
+/* Brass inner trim separating the Greek-key mahogany rail from the green felt */
+.felt-rim::after {
   content: '';
   position: absolute;
-  inset: -10px;
-  border-radius: 50%/40%;
-  background: var(--grad-gold);
-  z-index: -1;
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.4);
+  inset: 16px;
+  border-radius: calc(42px - 14px);
+  border: 2px solid rgba(226, 188, 104, 0.65);
+  box-shadow: 0 0 0 2px rgba(26, 9, 6, 0.85);
 }
+@media (max-width: 720px) {
+  .felt-rim {
+    background-size: 22px 22px, 100% 100%;
+  }
+  .felt-rim::after {
+    inset: 11px;
+    border-radius: 24px;
+  }
+}
+
+/* Matte olive-emerald salon felt bathed in warm overhead spotlight */
 .felt-inner {
   position: absolute;
-  inset: 4%;
-  border-radius: 50%/40%;
-  background: radial-gradient(120% 120% at 50% 38%, #7a1019 0%, #5c0d13 45%, #420810 100%);
+  inset: 19px;
+  border-radius: calc(42px - 17px);
+  background:
+    radial-gradient(88% 72% at 50% 34%, rgba(255, 236, 175, 0.22) 0%, transparent 62%),
+    radial-gradient(115% 115% at 50% 42%, #608140 0%, #46652c 48%, #2c441b 100%);
   box-shadow:
-    inset 0 10px 40px rgba(0, 0, 0, 0.6),
-    inset 0 0 0 2px rgba(217, 178, 94, 0.25);
+    inset 0 12px 34px rgba(0, 0, 0, 0.52),
+    inset 0 -8px 22px rgba(0, 0, 0, 0.38),
+    inset 0 0 0 2px rgba(246, 239, 224, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
+  z-index: 2;
+  overflow: hidden;
 }
+@media (max-width: 720px) {
+  .felt-inner {
+    inset: 13px;
+    border-radius: 22px;
+  }
+}
+/* Crisp painted cream-white salon table court line */
 .felt-inner::after {
   content: '';
   position: absolute;
-  inset: 7%;
-  border-radius: 50%/40%;
-  border: 1px dashed rgba(217, 178, 94, 0.22);
-}
-.felt-emblem {
-  position: absolute;
-  width: 38%;
-  opacity: 0.5;
+  inset: 14px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(246, 241, 226, 0.42);
   pointer-events: none;
 }
+
+/* Painted table markings: clean 3-card slot boxes at the player's edge */
+.felt-markings {
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+.felt-card-grid {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  opacity: 0.4;
+}
+.felt-grid-slot {
+  width: 34px;
+  height: 46px;
+  border: 1.5px solid rgba(250, 246, 236, 0.72);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+}
+@media (max-width: 720px) {
+  .felt-card-grid {
+    gap: 5px;
+    bottom: 6px;
+  }
+  .felt-grid-slot {
+    width: 24px;
+    height: 33px;
+  }
+}
+
+.felt-emblem {
+  position: absolute;
+  width: 32%;
+  opacity: 0.2;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Centre cluster holding the physical 3D DeckShoe (+ Cào rùa pot when active) */
+.felt-center-cluster {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+/* ---------- Physical 3D DeckShoe on the felt ---------- */
+.deck-shoe {
+  --w: 58px;
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
+  flex: 0 0 auto;
+  transform: rotate(-4deg);
+}
+@media (max-width: 720px) {
+  .deck-shoe {
+    --w: 44px;
+  }
+}
+.deck-shadow {
+  position: absolute;
+  inset: 6px -6px -12px 4px;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, transparent 72%);
+  filter: blur(4px);
+}
+.deck-thickness {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--w) * 0.1);
+  background: #ede4cf;
+  border: 1.5px solid #1e1410;
+  transform: translate(0, 7px);
+  box-shadow:
+    0 -2px 0 #d8ccb0,
+    0 -4px 0 #f4ebd7,
+    0 -6px 0 #d0c3a4,
+    0 3px 0 #1e1410;
+}
+.deck-top,
+.deck-half,
+.deck-eject {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--w) * 0.1);
+  overflow: hidden;
+  border: 1.5px solid #1e1410;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.deck-top {
+  z-index: 2;
+  transition: transform 0.15s ease;
+}
+.deck-shoe.is-shuffling .deck-top {
+  opacity: 0.25;
+}
+.deck-half-l {
+  z-index: 3;
+  animation: riffleLeft var(--anim-shuffle, 540ms) cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.deck-half-r {
+  z-index: 4;
+  animation: riffleRight var(--anim-shuffle, 540ms) cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.deck-eject {
+  z-index: 5;
+  animation: deckEject 160ms ease-out infinite;
+}
+.deck-shoe.is-dealing .deck-top {
+  animation: deckKick 160ms ease-in-out infinite;
+}
+
+@keyframes riffleLeft {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  38% {
+    transform: translate(-34px, -6px) rotate(-14deg);
+  }
+  65% {
+    transform: translate(-18px, -10px) rotate(-6deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+@keyframes riffleRight {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  38% {
+    transform: translate(34px, 4px) rotate(14deg);
+  }
+  65% {
+    transform: translate(18px, -4px) rotate(6deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+@keyframes deckEject {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(18px, -24px) rotate(12deg) scale(0.84);
+    opacity: 0;
+  }
+}
+@keyframes deckKick {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(2px) scale(0.985);
+  }
+}
+
 /* felt-centre banner: the waiting room's room code + readiness (LOBBY) */
 .felt-banner {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   text-align: center;
+  padding: 12px 24px;
+  border-radius: 16px;
+  background: rgba(16, 28, 12, 0.42);
+  border: 1px solid rgba(244, 227, 168, 0.28);
+  backdrop-filter: blur(2px);
 }
 .felt-banner-code {
   font-family: var(--display);
@@ -534,60 +941,123 @@
 }
 .felt-banner-count {
   font-size: 12px;
-  color: rgba(246, 239, 224, 0.6);
+  color: rgba(246, 239, 224, 0.72);
 }
 
 /* low strip on the felt during BETTING: "X/Y con đã cược" for everyone */
 .felt-substatus {
   position: absolute;
-  bottom: 16%;
+  bottom: 18%;
   left: 0;
   right: 0;
-  z-index: 2;
+  z-index: 3;
   text-align: center;
   font-family: var(--display);
-  font-size: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--gold-light);
-  opacity: 0.85;
+  color: #fdf6e3;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
   pointer-events: none;
 }
 
-/* Brief "betting locked" flash at the top of the felt as the deal begins —
-   gives the BETTING→REVEAL transition a beat and overlaps the dealing cards. */
-.closed-banner {
+/* Red-ink East Asian chop/seal stamp slamming down on deal start
+   (inspired by The Poker Saint's iconic red ink stamp logo) */
+.chop-seal {
   position: absolute;
-  top: 13%;
-  left: 0;
-  right: 0;
-  z-index: 6;
-  text-align: center;
-  font-family: var(--display);
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--gold-light);
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
+}
+.chop-seal-ring {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 3px solid rgba(244, 227, 168, 0.85);
+  animation: chopRing 720ms cubic-bezier(0.18, 0.86, 0.3, 1) forwards;
+}
+.chop-seal-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  background: rgba(252, 248, 238, 0.96);
+  border: 4px solid #b81d24;
+  border-radius: 10px;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 2px rgba(184, 29, 36, 0.35);
+  color: #b81d24;
+  font-family: var(--display);
+  transform: rotate(-6deg);
+  animation: chopSlam 980ms cubic-bezier(0.2, 0.92, 0.25, 1) forwards;
+}
+.chop-seal-sub {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  opacity: 0.82;
+}
+.chop-seal-main {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
+}
+@keyframes chopSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-14deg);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-5deg);
+  }
+  28% {
+    transform: scale(1.03) rotate(-6deg);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95) rotate(-6deg) translateY(-8px);
+  }
+}
+@keyframes chopRing {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
 }
 
 /* Felt-shaped placeholder shown while the room state is loading in. */
 .table-skeleton {
-  width: min(70vw, 420px);
-  height: min(42vw, 250px);
-  border-radius: 50%;
-  border: 2px solid var(--gold-line);
+  width: min(74vw, 440px);
+  height: min(44vw, 260px);
+  border-radius: 30px;
+  border: 6px solid #4d2215;
   background: linear-gradient(
     110deg,
-    rgba(20, 60, 40, 0.5) 20%,
-    rgba(40, 95, 62, 0.7) 40%,
-    rgba(20, 60, 40, 0.5) 60%
+    rgba(44, 68, 27, 0.6) 20%,
+    rgba(96, 129, 64, 0.78) 40%,
+    rgba(44, 68, 27, 0.6) 60%
   );
   background-size: 200% 100%;
   animation: shimmer 1.8s linear infinite;
   box-shadow:
     inset 0 0 60px rgba(0, 0, 0, 0.5),
-    0 20px 50px rgba(0, 0, 0, 0.5);
+    0 24px 50px rgba(0, 0, 0, 0.6);
 }
 
 /* lobby invite pill under the felt: copies the share link */
@@ -644,36 +1114,25 @@
   }
 }
 
-/* pot */
+/* pot — towering multi-column casino plaque fortress (Cào rùa) */
 .pot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  z-index: 2;
+  gap: 6px;
+  z-index: 3;
 }
-.pot-chips {
-  position: relative;
-  height: 34px;
-  width: 60px;
-}
-.pchip {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 40px;
-  height: 12px;
-  border-radius: 50%;
-  box-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.3);
-  border: 2px dashed rgba(255, 255, 255, 0.55);
+.plaque-fortress {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5));
 }
 .pot-amt {
   font-family: var(--display);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
   white-space: nowrap;
 }
 
@@ -694,11 +1153,24 @@
 }
 .seat-card {
   transition:
-    transform 0.5s cubic-bezier(0.2, 0.8, 0.25, 1),
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1),
     filter 0.3s;
 }
 .seat-card:not(:first-child) {
-  margin-left: calc(var(--w) * -0.77);
+  margin-left: calc(var(--w) * -0.74);
+}
+/* Subtle painted felt card-slots at each seated opponent during BETTING */
+.seat-slots {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.seat-slot {
+  width: 17px;
+  height: 24px;
+  border-radius: 3px;
+  border: 1px solid rgba(250, 246, 236, 0.42);
+  background: rgba(15, 28, 10, 0.28);
 }
 .seat-meta {
   line-height: 1.2;
@@ -713,37 +1185,79 @@
   text-overflow: ellipsis;
   max-width: 110px;
 }
-/* per-seat bet pot: each bettor's stake sits at their own seat (Cào cái has no
-   shared centre pot — the cái banks every con separately; in Cào rùa these mark
-   who's in while the centre pot keeps the total). */
+/* Per-seat bet pot: towering 3D rectangular Macau/Hong Kong casino plaques
+   (inspired by The Poker Saint's stark ivory & onyx plaque stacks). */
 .seat-pot {
   display: flex;
-  align-items: center;
-  gap: 5px;
-  z-index: 2;
+  align-items: flex-end;
+  gap: 6px;
+  z-index: 3;
+  padding: 3px 8px 3px 6px;
+  border-radius: 12px;
+  background: rgba(12, 22, 8, 0.56);
+  border: 1px solid rgba(244, 227, 168, 0.28);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  animation: plaqueDrop 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-.pchip-s {
-  width: 24px;
+.seat-pot-lg {
+  padding: 4px 12px 4px 8px;
+  background: rgba(12, 22, 8, 0.72);
+  border-color: rgba(244, 227, 168, 0.45);
+}
+.plaque-stack {
+  position: relative;
+  width: 28px;
+  flex: 0 0 auto;
+}
+.seat-pot-lg .plaque-stack {
+  width: 34px;
+}
+.plaque-brick {
+  position: absolute;
+  left: 0;
+  right: 0;
   height: 9px;
-  border-radius: 50%;
-  box-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.3);
-  border: 2px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 2.5px;
+  border: 1.5px solid #16110f;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+.plaque-brick.ivory {
+  background: linear-gradient(180deg, #fffdf7 0%, #ebe1cb 65%, #cfc1a3 100%);
+}
+.plaque-brick.onyx {
+  background: linear-gradient(180deg, #3c3a3e 0%, #1d1b1e 65%, #0c0a0c 100%);
+  border-color: #d9c9a8;
 }
 .seat-pot-amt {
   font-family: var(--display);
   font-size: 12.5px;
   font-weight: 800;
-  color: var(--gold);
+  color: var(--gold-light);
   white-space: nowrap;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
 }
-/* the local player's own stake, pinned to the felt's bottom edge ("my seat") */
+.seat-pot-lg .seat-pot-amt {
+  font-size: 14px;
+}
+@keyframes plaqueDrop {
+  0% {
+    transform: translateY(-6px) scale(0.92);
+    opacity: 0.7;
+  }
+  65% {
+    transform: translateY(1px) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* the local player's own plaque tower, pinned to the felt's bottom edge ("my seat") */
 .my-pot {
   position: absolute;
   left: 50%;
-  bottom: 5%;
+  bottom: 7%;
   transform: translateX(-50%);
   z-index: 4;
 }
@@ -765,13 +1279,14 @@
 .seat-pts {
   margin-top: 2px;
   font-family: var(--display);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--pearl-2);
-  background: rgba(0, 0, 0, 0.5);
-  padding: 2px 12px;
-  border-radius: 20px;
-  border: 1px solid rgba(217, 178, 94, 0.3);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--pearl);
+  background: rgba(12, 4, 5, 0.86);
+  padding: 2px 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(217, 176, 87, 0.45);
   white-space: nowrap;
   animation: pop 0.4s ease both;
 }
@@ -888,14 +1403,50 @@
     0 0 0 3px var(--gold-light),
     0 8px 18px rgba(0, 0, 0, 0.5);
 }
-/* a bet-flight chip: a chip-btn clone flying from the bet bar to the pot
-   (spawned imperatively by chipFlight.ts, removed when its animation ends) */
-.chip-fly {
+/* Flying rectangular casino plaques (spawned imperatively by chipFlight.ts) */
+.plaque-fly {
   position: fixed;
+  width: 54px;
+  height: 34px;
+  border-radius: 5px;
+  border: 2px solid #16110f;
   margin: 0;
   z-index: 60;
   pointer-events: none;
   will-change: transform, opacity;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 20px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 3px rgba(255, 255, 255, 0.28);
+}
+.plaque-fly.classic {
+  background: linear-gradient(155deg, #fffdf7 0%, #ede3ce 60%, #cfc1a3 100%);
+  color: #7a131a;
+}
+.plaque-fly.gold {
+  background: var(--grad-gold);
+  color: #3a2606;
+}
+.plaque-fly.jade {
+  background: linear-gradient(155deg, #5fd3a8, var(--jade) 60%, var(--jade-deep));
+  color: #f4fff9;
+}
+.plaque-fly-face {
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.plaque-ripple {
+  position: fixed;
+  width: 64px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(244, 227, 168, 0.9);
+  z-index: 59;
+  pointer-events: none;
 }
 /* chip style: classic = dashed-ring casino chip */
 .chip-btn.classic {
@@ -934,21 +1485,30 @@
     0 4px 10px rgba(0, 0, 0, 0.45);
 }
 
-/* your hand bar */
+/* your hand bar — first-person curved POV fan with tactile hover lift */
 .hand-bar {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 24px;
   flex-wrap: wrap;
 }
 .hand-cards {
   display: flex;
   align-items: flex-end;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+  padding-top: 8px;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.58));
+}
+.hand-card {
+  transform: rotate(var(--fan-rot, 0deg)) translateY(var(--fan-y, 0px));
+  transition: transform 0.2s cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+.hand-card-ready:hover {
+  transform: rotate(calc(var(--fan-rot, 0deg) * 0.45)) translateY(calc(var(--fan-y, 0px) - 16px)) scale(1.06);
+  z-index: 10 !important;
 }
 .hand-card:not(:first-child) {
-  margin-left: calc(var(--w) * -0.33);
+  margin-left: calc(var(--w) * -0.3);
 }
 .hand-readout {
   display: flex;
@@ -1014,37 +1574,43 @@
   }
 }
 
-/* ---------- result overlay ---------- */
+/* ---------- result overlay (1930s Hong Kong Cinema Title Proclamation) ---------- */
 .result-rays {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: conic-gradient(from 0deg, transparent 0 8deg, rgba(244, 227, 168, 0.12) 8deg 16deg);
+  background: conic-gradient(from 0deg, transparent 0 7deg, rgba(246, 228, 170, 0.14) 7deg 14deg);
   animation: spin-slow 24s linear infinite;
   pointer-events: none;
 }
 .result-ribbon {
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 900;
   font-size: 15px;
-  letter-spacing: 0.14em;
-  padding: 8px 30px;
-  border-radius: 10px;
-  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.6);
+  letter-spacing: 0.2em;
+  padding: 8px 28px;
+  border-radius: 3px;
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.72);
   white-space: nowrap;
 }
 .result-ribbon.win {
-  background: var(--grad-gold);
-  color: #3a2606;
+  background: rgba(252, 246, 232, 0.96);
+  color: var(--seal-red);
+  border: 3px solid var(--seal-red);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 2px rgba(196, 32, 40, 0.25);
+  transform: rotate(-2deg);
 }
 .result-ribbon.lose {
-  background: linear-gradient(160deg, #5a5a64, #33333a);
-  color: #d8d8de;
+  background: linear-gradient(180deg, #322b2c, #181314);
+  color: #cfc6be;
+  border: 1px solid rgba(217, 176, 87, 0.35);
 }
 .result-ribbon.neutral {
-  background: linear-gradient(160deg, #4a3a20, #2a2012);
+  background: linear-gradient(180deg, #3d2c14, #1f1609);
   color: var(--gold-light);
-  border: 1px solid var(--gold-line);
+  border: 1px solid var(--gold);
 }
 .result-pts.cao {
   color: var(--gold-light);

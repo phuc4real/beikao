@@ -1,4 +1,6 @@
 import { useCountdown } from '@/app/hooks';
+import { useEffect, useRef } from 'react';
+import { playTimerTick } from '@/utils/sound';
 
 /**
  * Betting countdown ring. Purely presentational: it renders the server's
@@ -7,6 +9,19 @@ import { useCountdown } from '@/app/hooks';
  */
 export function TimerRing({ endsAt, total }: { endsAt: number | null; total: number }) {
   const seconds = useCountdown(endsAt);
+  const lastTickRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (endsAt == null) {
+      lastTickRef.current = null;
+      return;
+    }
+    if (seconds > 0 && seconds <= 5 && seconds !== lastTickRef.current) {
+      lastTickRef.current = seconds;
+      playTimerTick(seconds <= 2);
+    }
+  }, [endsAt, seconds]);
+
   const C = 2 * Math.PI * 19;
   const frac = endsAt == null ? 1 : Math.max(0, Math.min(1, seconds / Math.max(1, total)));
   return (

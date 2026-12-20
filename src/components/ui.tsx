@@ -35,7 +35,7 @@ export function Button({
     <button
       {...rest}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[3px] px-5 py-3 text-sm font-bold uppercase tracking-wider transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50 ${VARIANTS[variant]} ${className}`}
     >
       {loading && <Spinner />}
       {children}
@@ -58,7 +58,7 @@ export function Panel({
 
 export function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span className={`pill inline-flex items-center rounded-full px-2.5 py-0.5 text-sm ${className}`}>
+    <span className={`pill inline-flex items-center rounded-[3px] px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${className}`}>
       {children}
     </span>
   );

@@ -15,8 +15,10 @@ export function Toast() {
   if (!notice) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      <div className="animate-pop rounded-xl border border-red-400/40 bg-gradient-to-br from-[#8e1f26] to-[#4a0a10] px-4 py-2 text-sm font-medium text-red-100 shadow-soft">
+      <div className="animate-pop rounded-[3px] border border-gold/70 bg-gradient-to-b from-[#6e1218] to-[#2e070a] px-4 py-2 text-sm font-semibold tracking-wide text-pearl shadow-soft">
+        <span className="mr-2 text-gold">◆</span>
         {notice}
+        <span className="ml-2 text-gold">◆</span>
       </div>
     </div>
   );

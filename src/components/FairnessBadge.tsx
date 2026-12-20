@@ -50,13 +50,13 @@ export function FairnessBadge({ round }: { round: RoundView }) {
     <div className="text-xs">
       <button
         onClick={() => setOpen((o) => !o)}
-        className={`rounded-full px-2.5 py-1 font-medium ${chip.cls}`}
+        className={`rounded-[3px] px-2.5 py-1 text-[11px] font-semibold tracking-wide ${chip.cls}`}
         title="Bằng chứng công bằng (provably fair)"
       >
         {chip.text}
       </button>
       {open && (
-        <div className="mt-1 space-y-1 break-all rounded-lg bg-black/40 p-2 font-mono text-[10px] text-white/60">
+        <div className="panel mt-1.5 space-y-1 break-all p-2.5 font-mono text-[10px] text-pearl-2/75">
           <div>commit: {round.deckCommitment ?? '—'}</div>
           <div>host seed: {round.hostSeedRevealed ?? '(ẩn đến khi lật)'}</div>
           <div>player seeds: {Object.keys(round.playerSeeds ?? {}).length}</div>

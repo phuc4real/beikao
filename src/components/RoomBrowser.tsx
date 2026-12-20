@@ -1,41 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { fetchDirectory, subscribeDirectory, type DirectoryRoom } from '@/network/cf/rooms';
+import { useState } from 'react';
+import type { DirectoryRoom } from '@/network/cf/rooms';
+import { useRoomDirectory } from '@/hooks/useRoomDirectory';
+import { Button } from '@/components/ui';
 
 const MODE_LABEL: Record<DirectoryRoom['mode'], string> = {
   CAO_CAI: 'Cào cái',
   CAO_RUA: 'Cào rùa',
 };
 
-/** Live list of public rooms in the lobby; re-fetches on any room change. */
-function useRoomDirectory() {
-  const [rooms, setRooms] = useState<DirectoryRoom[]>([]);
-  const [loading, setLoading] = useState(true);
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      const next = await fetchDirectory();
-      if (active) {
-        setRooms(next);
-        setLoading(false);
-      }
-    };
-    void refresh();
-    const unsub = subscribeDirectory(() => {
-      // Coalesce bursts of row changes into one re-fetch.
-      if (debounce.current) clearTimeout(debounce.current);
-      debounce.current = setTimeout(() => void refresh(), 300);
-    });
-    return () => {
-      active = false;
-      if (debounce.current) clearTimeout(debounce.current);
-      unsub();
-    };
-  }, []);
-
-  return { rooms, loading };
-}
+type ModeFilter = 'ALL' | DirectoryRoom['mode'];
 
 /** 8-point star crest (from the handoff's lobby tier icons), themed per mode. */
 function TierCrest({ mode }: { mode: DirectoryRoom['mode'] }) {
@@ -63,25 +36,48 @@ function TierCrest({ mode }: { mode: DirectoryRoom['mode'] }) {
 }
 
 interface Props {
-  /** Join the chosen room. Enabled only when the player has entered a name. */
-  onJoin: (code: string) => void;
+  /** Join the chosen room (optionally as a spectator). */
+  onJoin: (code: string, asSpectator?: boolean) => void;
   canJoin: boolean;
+  onCreateRoom?: () => void;
+  onQuickBot?: () => void;
 }
 
-export function RoomBrowser({ onJoin, canJoin }: Props) {
+export function RoomBrowser({ onJoin, canJoin, onCreateRoom, onQuickBot }: Props) {
   const { rooms, loading } = useRoomDirectory();
   const [q, setQ] = useState('');
+  const [modeFilter, setModeFilter] = useState<ModeFilter>('ALL');
+
   const query = q.trim().toLowerCase();
-  const list = query
-    ? rooms.filter((r) => (r.name ?? '').toLowerCase().includes(query) || r.code.toLowerCase().includes(query))
-    : rooms;
+  const list = rooms.filter((r) => {
+    if (modeFilter !== 'ALL' && r.mode !== modeFilter) return false;
+    if (!query) return true;
+    return (r.name ?? '').toLowerCase().includes(query) || r.code.toLowerCase().includes(query);
+  });
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 text-sm text-pearl/60">
-          <span className="lb-live animate-pulse" /> Phòng đang mở
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'ALL', label: 'Tất cả' },
+              { id: 'CAO_CAI', label: 'Cào cái' },
+              { id: 'CAO_RUA', label: 'Cào rùa' },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setModeFilter(f.id)}
+              className={`rounded-[3px] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition ${
+                modeFilter === f.id ? 'btn-gold' : 'btn-ghost'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
         <label className="flex min-w-0 flex-1 max-w-56 items-center gap-2">
           <span className="text-lg text-gold" aria-hidden>
             ⌕
@@ -95,34 +91,61 @@ export function RoomBrowser({ onJoin, canJoin }: Props) {
         </label>
       </div>
 
-      {!canJoin && rooms.length > 0 && <p className="text-xs text-gold-light/80">Nhập tên ở trên để vào phòng.</p>}
+      {!canJoin && rooms.length > 0 && <p className="text-xs text-gold-light/80">Nhập danh xưng ở menu để vào sảnh.</p>}
 
       {loading ? (
-        <p className="py-6 text-center text-sm text-pearl/40">Đang tải…</p>
+        <p className="py-8 text-center text-sm text-pearl/45">Đang tải danh sách sảnh…</p>
       ) : list.length === 0 ? (
-        <p className="py-6 text-center text-sm text-pearl/40">
-          {rooms.length === 0 ? 'Chưa có phòng công khai nào. Tạo một phòng để bắt đầu!' : 'Không tìm thấy sảnh nào.'}
-        </p>
+        <div className="flex flex-col items-center gap-3 rounded-[3px] border border-gold/20 bg-black/20 px-4 py-8 text-center">
+          <p className="text-sm text-pearl/60">
+            {rooms.length === 0
+              ? 'Chưa có sảnh công khai nào đang mở.'
+              : 'Không tìm thấy sảnh phù hợp bộ lọc.'}
+          </p>
+          {rooms.length === 0 && (onCreateRoom || onQuickBot) && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {onCreateRoom && (
+                <Button className="px-4 py-2 text-xs" onClick={onCreateRoom}>
+                  ＋ Tạo sảnh mới
+                </Button>
+              )}
+              {onQuickBot && (
+                <Button variant="secondary" className="px-4 py-2 text-xs" onClick={onQuickBot}>
+                  🤖 Chơi thử với Bot
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
       ) : (
-        <ul className="grid max-h-96 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid max-h-[56dvh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((r) => {
             const full = r.player_count >= r.max_players;
-            const hot = !full && r.player_count / r.max_players >= 0.75;
+            const inLobby = r.status === 'LOBBY';
+            const hot = inLobby && !full && r.player_count / r.max_players >= 0.75;
             return (
-              <li key={r.code}>
+              <li key={r.code} className="flex flex-col gap-1.5">
                 <button
-                  className="lb-room panel panel-gilt w-full"
-                  onClick={() => onJoin(r.code)}
-                  disabled={!canJoin || full}
+                  type="button"
+                  className="lb-room panel panel-gilt w-full flex-1"
+                  onClick={() => onJoin(r.code, full || !inLobby)}
+                  disabled={!canJoin}
                 >
-                  {hot && <span className="lb-hot">HOT</span>}
+                  {hot && <span className="lb-hot">SẢNH NÓNG</span>}
                   <div className="flex items-center gap-3">
                     <TierCrest mode={r.mode} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-display text-lg font-bold leading-tight text-pearl">
+                        {r.has_pin ? '🔒 ' : ''}
                         {r.name ?? r.code}
                       </div>
-                      <div className="text-xs tracking-wide text-gold">{MODE_LABEL[r.mode]}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] tracking-wide">
+                        <span className="text-gold">{MODE_LABEL[r.mode]}</span>
+                        <span className="text-pearl/35">·</span>
+                        <span className={inLobby ? 'text-jade' : 'text-gold-light/85'}>
+                          {inLobby ? '● Đang chờ' : '🎴 Đang chơi'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <div className="flex justify-between gap-3">
@@ -144,7 +167,9 @@ export function RoomBrowser({ onJoin, canJoin }: Props) {
                       style={{ width: `${Math.min(100, (r.player_count / r.max_players) * 100)}%` }}
                     />
                   </div>
-                  <span className="lb-enter">{full ? 'Sảnh đã đầy' : 'Vào sảnh →'}</span>
+                  <span className="lb-enter">
+                    {full ? '👁 Vào xem (Đã đầy)' : inLobby ? 'Vào sảnh →' : '👁 Vào xem'}
+                  </span>
                 </button>
               </li>
             );

@@ -45,9 +45,9 @@ const DEFAULTS: PersistedPrefs = {
   chipStyle: 'classic',
   table3d: true,
   sfxEnabled: true,
-  sfxVolume: 0.75,
+  sfxVolume: 0.85,
   bgmEnabled: false,
-  bgmVolume: 0.32,
+  bgmVolume: 0.68,
   autoReady: false,
 };
 

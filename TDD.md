@@ -718,11 +718,10 @@ a **Worker-minted signed token** (HMAC over `{uid}`, `AUTH_SIGNING_KEY`); GitHub
 Worker imports `src/` directly (esbuild resolves `@/` via the root-tsconfig `paths`).
 
 **WS protocol** (`src/network/cf/protocol.ts`, shared client+DO). Client→server:
-`HELLO {token,name,role,…}` (verify token → create or idempotent JOIN), `INTENT
-{intention}` (re-validated by `intentionSchema`), `REACTION {emoji}` (relayed, never
-hits the authority), `LEAVE {permanent}`. Server→client: `STATE {state}` → `onState`;
-`SERVER {msg}` (WELCOME/ERROR/SNAPSHOT/CLOSED) → `onServerMessage`; `REACTION
-{reaction}` → `onReaction`. `CloudflareSession` resolves `send()` on the echoed
-STATE/ERROR (keeps the store's pending/optimistic logic working) and auto-reconnects
-with an idempotent re-HELLO; fatal close codes (`1008` bad token, `4004` no room)
-stop the loop. The §19.12 invariants and "what stays the same" list still hold.
+`HELLO {token,name,role,config?,isPublic?,roomName?,initialBots?,pin?}` (verify token → create or idempotent JOIN; optional 4-digit `pin` is validated privately and bypassed for already-seated reloads), `INTENT
+{intention}` (re-validated by `intentionSchema`, incl. `ADD_BOT`, `REMOVE_BOT`, `KICK_PLAYER`, `TRANSFER_CAI`, `SYNC_WALLET`), `REACTION {emoji}`, `TABLE_SLAM` (3s cooldown), `CALLOUT {id}` (2s cooldown), `PING {ts}` (handled fast-path outside `enqueue()`), `LEAVE {permanent}`. Server→client: `STATE {state}` → `onState` (masked per player for `myCards` and `BLIND_BETS`);
+`SERVER {msg}` (WELCOME/ERROR/SNAPSHOT/CLOSED, incl. `PIN_REQUIRED`/`WRONG_PIN`) → `onServerMessage`; `REACTION
+{reaction}` → `onReaction`; `TABLE_SLAM {slam}` → `onTableSlam`; `CALLOUT {callout}` → `onCallout`; `PONG {ts}` → `onLatency`. `CloudflareSession` resolves `send()` on the echoed
+STATE/ERROR, pings every 15s (5s pong timeout → reconnect), and auto-reconnects
+with an idempotent re-HELLO; fatal close codes (`1008` bad token, `4003` kicked, `4004` no room, `4005` pin required)
+stop the loop. D1 migration `0002_room_pin.sql` adds `room_directory.has_pin` (boolean flag only — the PIN itself lives solely in `RoomDO` private storage). The §19.12 invariants and "what stays the same" list still hold.

@@ -13,6 +13,7 @@ export interface DirectoryRoom {
   status: string;
   player_count: number;
   max_players: number;
+  has_pin?: number;
   created_at: string;
 }
 

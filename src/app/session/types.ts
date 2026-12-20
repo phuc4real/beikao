@@ -1,5 +1,5 @@
-import type { Intention, ServerMessage } from '@/network/protocol/messages';
-import type { ReactionMsg, RoomState } from '@/features/room/types';
+import type { CalloutId, Intention, ServerMessage } from '@/network/protocol/messages';
+import type { CalloutMsg, ReactionMsg, RoomState, TableSlamMsg } from '@/features/room/types';
 
 export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'closed' | 'error';
 
@@ -8,11 +8,13 @@ export interface SessionHooks {
   onServerMessage: (msg: ServerMessage) => void;
   onStatus: (status: ConnStatus, detail?: string) => void;
   /**
-   * An ephemeral table reaction arrived (or was sent locally). Reactions ride
-   * Realtime *broadcast* — not the authoritative state blob — so they never hit
-   * the Edge Function or Postgres; they're transient, never persisted/replayed.
+   * An ephemeral table reaction relayed by RoomDO — not part of authoritative
+   * room state and never persisted or replayed.
    */
   onReaction: (reaction: ReactionMsg) => void;
+  onTableSlam?: (slam: TableSlamMsg) => void;
+  onCallout?: (callout: CalloutMsg) => void;
+  onLatency?: (rttMs: number | null) => void;
 }
 
 export interface Session {
@@ -26,10 +28,12 @@ export interface Session {
    */
   send(intention: Intention): Promise<void>;
   /**
-   * Send an ephemeral reaction over Realtime broadcast (fire-and-forget, no
-   * server round trip). The sender is echoed locally via `onReaction`.
+   * Send an ephemeral reaction over the room WebSocket. The DO relays it to all
+   * sockets including the sender (so clients do not echo locally).
    */
   sendReaction(emoji: string): void;
+  sendTableSlam(): void;
+  sendCallout(id: CalloutId): void;
   /** Tear down the connection / authority. */
   leave(): void;
 }

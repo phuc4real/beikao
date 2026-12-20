@@ -1,6 +1,8 @@
 import type { Card, GameMode } from '@/features/cao';
 
-export type RoomStatus = 'LOBBY' | 'BETTING' | 'REVEAL';
+export type RoomStatus = 'LOBBY' | 'BETTING' | 'DEALING' | 'REVEAL';
+
+export type RoundModifier = 'NONE' | 'DOUBLE_CAO' | 'DOUBLE_BA_TIEN' | 'TURBO_BET' | 'BLIND_BETS' | 'SPEED_DEAL';
 
 export interface RoomConfig {
   maxPlayers: number; // 2–16 (deck supports ≤17)
@@ -12,6 +14,8 @@ export interface RoomConfig {
   baTienPayout: number; // multiplier, 1 = off
   caoPayout: number; // multiplier, 1 = off
   allowRebuy: boolean;
+  /** Optional "Tiệc Thần Bài" party mode: server picks a fair random modifier each round. */
+  partyMode?: boolean;
 }
 
 export const DEFAULT_CONFIG: RoomConfig = {
@@ -24,6 +28,7 @@ export const DEFAULT_CONFIG: RoomConfig = {
   baTienPayout: 1,
   caoPayout: 1,
   allowRebuy: true,
+  partyMode: false,
 };
 
 export const MIN_PLAYERS = 2;
@@ -36,6 +41,8 @@ export interface PlayerView {
   ready: boolean;
   isCai: boolean;
   connected: boolean;
+  /** Server-driven AI bot seat (never promoted to cái, excluded from D1 stats). */
+  isBot?: boolean;
 }
 
 export interface RevealedHand {
@@ -59,10 +66,26 @@ export interface RoundView {
   roundNumber: number;
   /** playerId → stake (Cào cái: cons only; Cào rùa: every participant's ante). */
   bets: Record<string, number>;
-  /** Betting deadline in host-clock ms; null outside the betting window. */
+  /** Betting or card-flip deadline in server-clock ms; null when no timer is active. */
   endsAt: number | null;
-  /** Present only at REVEAL — hidden during betting so no one can peek. */
+  /** Present only at REVEAL — hidden during betting/dealing so no one can peek others' unflipped cards. */
   hands?: Record<string, RevealedHand>;
+  /**
+   * Synced per-card flip state during DEALING (and all-true at REVEAL):
+   * `flipped[playerId][0..2]` tells every device which cards each player has turned face-up.
+   */
+  flipped?: Record<string, [boolean, boolean, boolean]>;
+  /**
+   * Publicly revealed cards during DEALING: `revealedCards[playerId][i]` is the
+   * Card once `flipped[playerId][i]` is true, or `null` while still face-down.
+   */
+  revealedCards?: Record<string, [Card | null, Card | null, Card | null]>;
+  /**
+   * Personalized to the receiving socket ONLY during DEALING (never broadcast
+   * to other players): the local participant's own 3 dealt cards so they can
+   * smoothly drag-peel them locally before latching the flip.
+   */
+  myCards?: Card[];
   result?: RoundResult;
 
   // ── Provably-fair (commit–reveal) ──
@@ -74,6 +97,10 @@ export interface RoundView {
   playerSeeds?: Record<string, string>;
   /** Seat order used to deal — needed to reproduce the per-player deal. */
   dealOrder?: string[];
+  /** Optional party-mode modifier active for this round. */
+  modifier?: RoundModifier;
+  /** Player IDs who placed a bet (used to display "???" stacks in BLIND_BETS). */
+  betPlacedIds?: string[];
 }
 
 export interface ChatMessage {
@@ -89,6 +116,22 @@ export interface ReactionMsg {
   playerId: string;
   name: string;
   emoji: string;
+  ts: number;
+}
+
+export interface TableSlamMsg {
+  id: string;
+  playerId: string;
+  name: string;
+  ts: number;
+}
+
+export interface CalloutMsg {
+  id: string;
+  playerId: string;
+  name: string;
+  calloutId: string;
+  text: string;
   ts: number;
 }
 

@@ -47,17 +47,19 @@ export async function saveRounds(roomId: string, rounds: readonly RoundView[]): 
     if (!db) return;
     const tx = db.transaction(STORE, 'readwrite');
     const now = Date.now();
-    for (const round of rounds) {
-      const rec: RoundRecord = {
-        key: `${roomId}:${round.roundNumber}`,
-        roomId,
-        roundNumber: round.roundNumber,
-        round,
-        savedAt: now,
-      };
-      await tx.store.put(rec);
-    }
-    await tx.done;
+    await Promise.all([
+      ...rounds.map((round) => {
+        const rec: RoundRecord = {
+          key: `${roomId}:${round.roundNumber}`,
+          roomId,
+          roundNumber: round.roundNumber,
+          round,
+          savedAt: now,
+        };
+        return tx.store.put(rec);
+      }),
+      tx.done,
+    ]);
   } catch {
     /* ignore persistence failures */
   }

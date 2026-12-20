@@ -5,9 +5,13 @@
 import { apiGet, apiPost } from './apiClient';
 
 export interface Wallet {
+  name: string | null;
   balance: number;
   /** VN-time date (YYYY-MM-DD) of the last claimed daily gift; null = never. */
   lastGiftAt: string | null;
+  roundsPlayed: number;
+  wins: number;
+  totalNet: number;
 }
 
 /** Null if the player has no profile yet (created server-side on first room join). */

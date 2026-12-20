@@ -1,9 +1,7 @@
-// Identity / auth (cloudflare_migration_plan.md §4.1) — the one genuinely new
-// piece. Supabase gave us anonymous-but-real, reload-stable uids for free; on
-// Cloudflare we mint our own: a signed token over {uid, iat}, HMAC-SHA256 with a
-// secret in Worker env (AUTH_SIGNING_KEY). The client stores it in localStorage
-// (replacing the persisted Supabase session) and presents it on every
-// authenticated call + the WS HELLO, so the server derives a *verified*
+// Identity / auth (cloudflare_migration_plan.md §4.1).
+// We mint a signed token over {uid, iat}, HMAC-SHA256 with the Worker secret
+// AUTH_SIGNING_KEY. The client stores it in localStorage and presents it on
+// every authenticated call + WS HELLO, so the server derives a *verified*
 // playerId that can't be spoofed ("clients send intentions, never results").
 //
 // Format: base64url(JSON payload) "." base64url(HMAC). Stateless — no DB lookup
@@ -77,16 +75,17 @@ export async function verifyToken(token: string, secret: string): Promise<TokenP
   }
 }
 
-/** A fresh random uid (matches Supabase's anonymous-uid shape: a UUID). */
+/** A fresh random uid (UUID v4). */
 export function newUid(): string {
   return crypto.randomUUID();
 }
 
 /**
- * Resolve the HMAC signing key, with a dev-only fallback so `wrangler dev` works
- * before AUTH_SIGNING_KEY is set. In production the secret MUST be configured
- * (Worker → Settings → Variables); tokens signed with the fallback are insecure.
+ * Resolve the HMAC signing key. Throws if AUTH_SIGNING_KEY is missing so
+ * production can never silently fall back to a publicly known key.
+ * For local development, set AUTH_SIGNING_KEY in `.dev.vars` (gitignored).
  */
 export function signingKey(key: string | undefined): string {
-  return key ?? 'dev-insecure-signing-key';
+  if (!key) throw new Error('AUTH_SIGNING_KEY is required');
+  return key;
 }

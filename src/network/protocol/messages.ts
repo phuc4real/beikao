@@ -4,11 +4,22 @@ import type { RoomState } from '@/features/room/types';
 export const PROTOCOL_VERSION = 1 as const;
 
 /**
- * The fixed emoji palette for table reactions. Reactions ride Realtime
- * broadcast (not the authority), so the palette is enforced client-side on both
- * send and receive in `SupabaseSession` rather than in the Edge Function.
+ * The fixed emoji palette for table reactions. Reactions are ephemeral and
+ * relayed directly by `RoomDO` (never touching `GameAuthority`), so the palette
+ * is validated on both client (`CloudflareSession`) and server (`RoomDO`).
  */
 export const REACTIONS = ['😂', '🔥', '😱', '👏', '😎', '💰', '😭', '🎉'] as const;
+
+export const CALLOUTS = [
+  { id: 'nan_le', text: 'Nặn lẹ đi!' },
+  { id: 'than_bai', text: 'Thần Bài nhập!' },
+  { id: 'kiem_bai', text: 'Kiểm bài!' },
+  { id: 'toang', text: 'Toang rồi!' },
+  { id: 'tu_tin', text: 'Tự tin lên!' },
+  { id: 'an_du', text: 'Ăn đủ!' },
+] as const;
+
+export type CalloutId = (typeof CALLOUTS)[number]['id'];
 
 /**
  * Client → Host intentions. Clients only ever express what they *want*; the
@@ -25,8 +36,15 @@ export const intentionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('CLEAR_BET') }),
   z.object({ type: z.literal('START_ROUND') }),
   z.object({ type: z.literal('CLOSE_BETTING') }),
+  z.object({ type: z.literal('FLIP_CARD'), index: z.union([z.literal(0), z.literal(1), z.literal(2)]) }),
+  z.object({ type: z.literal('FLIP_ALL') }),
   z.object({ type: z.literal('NEXT_ROUND') }),
   z.object({ type: z.literal('BACK_TO_LOBBY') }),
+  z.object({ type: z.literal('ADD_BOT') }),
+  z.object({ type: z.literal('REMOVE_BOT'), botId: z.string().min(1).optional() }),
+  z.object({ type: z.literal('KICK_PLAYER'), targetId: z.string().min(1) }),
+  z.object({ type: z.literal('TRANSFER_CAI'), targetId: z.string().min(1) }),
+  z.object({ type: z.literal('SYNC_WALLET') }),
   z.object({ type: z.literal('CHAT'), text: z.string().trim().min(1).max(200) }),
   z.object({ type: z.literal('PLAYER_SEED'), seed: z.string().regex(/^[0-9a-f]+$/i).min(8).max(128) }),
   z.object({
@@ -41,6 +59,7 @@ export const intentionSchema = z.discriminatedUnion('type', [
       caoPayout: z.number().min(1).max(10).optional(),
       allowRebuy: z.boolean().optional(),
       maxPlayers: z.number().int().min(2).max(16).optional(),
+      partyMode: z.boolean().optional(),
     }),
   }),
   z.object({ type: z.literal('REQUEST_SNAPSHOT') }),
@@ -60,4 +79,6 @@ export type ServerErrorCode =
   | 'BET_REJECTED'
   | 'NOT_ALLOWED'
   | 'BAD_STATE'
-  | 'VERSION_MISMATCH';
+  | 'VERSION_MISMATCH'
+  | 'PIN_REQUIRED'
+  | 'WRONG_PIN';

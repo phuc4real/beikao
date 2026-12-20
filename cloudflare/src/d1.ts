@@ -10,9 +10,13 @@
 import type { RoundResultRow } from './stats';
 
 export interface Wallet {
+  name: string | null;
   balance: number;
   /** VN-time date (YYYY-MM-DD) of the last claimed daily gift; null = never. */
   lastGiftAt: string | null;
+  roundsPlayed: number;
+  wins: number;
+  totalNet: number;
 }
 
 export interface DirectoryRow {
@@ -22,6 +26,7 @@ export interface DirectoryRow {
   status: string;
   player_count: number;
   max_players: number;
+  has_pin?: number;
   created_at: string;
 }
 
@@ -70,14 +75,31 @@ export async function recordRoundResult(db: D1Database, rows: RoundResultRow[]):
   await db.batch(rows.map((r) => stmt.bind(r.id, r.name, r.balance, r.net, r.net > 0 ? 1 : 0, now)));
 }
 
-/** A player's wallet for the Home "Số dư" panel (public read; balance isn't secret). */
+/** A player's wallet + cumulative stats for the Home panel (public read). */
 export async function fetchWallet(db: D1Database, id: string): Promise<Wallet | null> {
   const row = await db
-    .prepare(`SELECT balance, last_gift_at FROM profiles WHERE id = ?1`)
+    .prepare(
+      `SELECT name, balance, last_gift_at, rounds_played, wins, total_net
+       FROM profiles WHERE id = ?1`,
+    )
     .bind(id)
-    .first<{ balance: number; last_gift_at: string | null }>();
+    .first<{
+      name: string | null;
+      balance: number;
+      last_gift_at: string | null;
+      rounds_played: number | null;
+      wins: number | null;
+      total_net: number | null;
+    }>();
   if (!row) return null;
-  return { balance: row.balance, lastGiftAt: row.last_gift_at ?? null };
+  return {
+    name: row.name ?? null,
+    balance: row.balance,
+    lastGiftAt: row.last_gift_at ?? null,
+    roundsPlayed: row.rounds_played ?? 0,
+    wins: row.wins ?? 0,
+    totalNet: row.total_net ?? 0,
+  };
 }
 
 /** +2000 to the verified caller's wallet (ports claim_topup). Null if no profile yet. */
@@ -111,6 +133,7 @@ export interface DirectoryUpsert {
   playerCount: number;
   maxPlayers: number;
   isPublic: boolean;
+  hasPin?: boolean;
   createdAt: string;
 }
 
@@ -118,14 +141,25 @@ export interface DirectoryUpsert {
 export async function upsertDirectory(db: D1Database, r: DirectoryUpsert): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO room_directory (code, name, mode, status, player_count, max_players, is_public, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+      `INSERT INTO room_directory (code, name, mode, status, player_count, max_players, is_public, has_pin, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
        ON CONFLICT(code) DO UPDATE SET
          name = excluded.name, mode = excluded.mode, status = excluded.status,
          player_count = excluded.player_count, max_players = excluded.max_players,
-         is_public = excluded.is_public, updated_at = excluded.updated_at`,
+         is_public = excluded.is_public, has_pin = excluded.has_pin, updated_at = excluded.updated_at`,
     )
-    .bind(r.code, r.name, r.mode, r.status, r.playerCount, r.maxPlayers, r.isPublic ? 1 : 0, r.createdAt, new Date().toISOString())
+    .bind(
+      r.code,
+      r.name,
+      r.mode,
+      r.status,
+      r.playerCount,
+      r.maxPlayers,
+      r.isPublic ? 1 : 0,
+      r.hasPin ? 1 : 0,
+      r.createdAt,
+      new Date().toISOString(),
+    )
     .run();
 }
 
@@ -133,14 +167,15 @@ export async function deleteDirectory(db: D1Database, code: string): Promise<voi
   await db.prepare(`DELETE FROM room_directory WHERE code = ?1`).bind(code).run();
 }
 
-/** Public, joinable rooms, freshest first (ports the room_directory view filter). */
+/** Public rooms across all live phases, prioritizing LOBBY rooms first. */
 export async function listDirectory(db: D1Database): Promise<DirectoryRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT code, name, mode, status, player_count, max_players, created_at
+      `SELECT code, name, mode, status, player_count, max_players, has_pin, created_at
        FROM room_directory
-       WHERE status = 'LOBBY' AND is_public = 1 AND player_count > 0
-       ORDER BY created_at DESC LIMIT 50`,
+       WHERE is_public = 1 AND player_count > 0
+       ORDER BY CASE WHEN status = 'LOBBY' THEN 0 ELSE 1 END, created_at DESC
+       LIMIT 50`,
     )
     .all<DirectoryRow>();
   return results ?? [];

@@ -291,23 +291,16 @@ function SceneContent({
         </Html>
       )}
 
-      {/* Betting / Dealing live progress strip over the felt */}
+      {/* Betting live progress strip tucked behind center deck (never over foreground hand) */}
       {betting && round && (
-        <Html position={[0, 0.14, 0.56]} center distanceFactor={5.8} zIndexRange={[10, 0]}>
-          <div className="pointer-events-none select-none whitespace-nowrap rounded-full border border-gold/35 bg-[#12200a]/80 px-3 py-1 font-display text-xs font-bold tracking-wider text-pearl shadow-soft">
+        <Html position={[0, 0.16, -0.42]} center distanceFactor={5.8} zIndexRange={[10, 0]}>
+          <div className="pointer-events-none select-none whitespace-nowrap rounded-full border border-gold/35 bg-[#12200a]/85 px-3 py-1 font-display text-xs font-bold tracking-wider text-pearl shadow-soft">
             {round.modifier === 'BLIND_BETS' && round.betPlacedIds
               ? round.betPlacedIds.length
               : room.players.filter(
                   (p) => !p.isCai && (p.id === me?.id ? (myBet ?? 0) : (round.bets[p.id] ?? 0)) > 0,
                 ).length}
             /{room.players.filter((p) => !p.isCai).length} con đã cược
-          </div>
-        </Html>
-      )}
-      {dealing && round && dealParticipants.length > 0 && (
-        <Html position={[0, 0.14, 0.48]} center distanceFactor={5.8} zIndexRange={[10, 0]}>
-          <div className="pointer-events-none select-none whitespace-nowrap rounded-full border border-gold/45 bg-[#12200a]/85 px-3 py-1 font-display text-xs font-bold tracking-wider text-gold-light shadow-soft">
-            Đã lật bài: {doneFlippers}/{dealParticipants.length} người
           </div>
         </Html>
       )}

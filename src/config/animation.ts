@@ -2,58 +2,70 @@
  * Centralized animation / UX timing config (milliseconds) — the single source of
  * truth for the table "feel". Tune the game's pacing here.
  *
- * History: these were originally tuned long to *mask* the ~1s per-intent round
- * trip of the Supabase backend (chip flight, deal choreography, phase crossfades
- * all filled that second). On Cloudflare the round trip is ~tens of ms, so the
- * masking is no longer needed — the values below are snappy, keeping the deal and
- * flip cascades just long enough to read as "chia bài / lật bài", nothing more.
- *
- * JS reads `ANIM` directly. The handful of CSS durations that MUST stay in
- * lockstep with the JS choreography (deal flight, flip half-turn, balance flash,
- * phase crossfade) are published as `--anim-*` custom properties by
- * `applyAnimationVars()` (called once at startup) and referenced as `var(--anim-*)`
- * in the stylesheets — so each number lives in exactly one place.
+ * JS reads `ANIM` directly. The CSS-coupled durations (deal flight, flip
+ * half-turn, card sheen, deck shuffle, balance flash, phase crossfade) are
+ * published as `--anim-*` custom properties by `applyAnimationVars()` (called
+ * once at startup) and referenced as `var(--anim-*)` in the stylesheets — so
+ * each number lives in exactly one place.
  */
 export const ANIM = {
   // ── deal ("chia bài") ────────────────────────────────────────────────
   /** Gap between two consecutive dealt cards (round-robin across seats). */
-  dealStepMs: 45,
-  /** Flight time of one card from the deck (felt centre) to its seat. CSS: `.deal-fly`. */
-  dealFlightMs: 300,
+  dealStepMs: 55,
+  /** Flight time of one card from the deck shoe to its seat. CSS: `.deal-fly`. */
+  dealFlightMs: 360,
   /** Drop-in-place entrance when there's no felt to fly from. CSS: `.deal-in`. */
-  dealInMs: 240,
+  dealInMs: 260,
+  /** Riffle-shuffle duration on the DeckShoe when a new round opens. */
+  shuffleMs: 540,
 
   // ── flip ("lật bài") ─────────────────────────────────────────────────
   /** Full reveal flip (both half-turns). */
-  flipMs: 260,
+  flipMs: 300,
   /** One half-turn (face-down → edge, then edge → face-up). CSS: `.flip-half`. = flipMs / 2. */
-  flipHalfMs: 130,
+  flipHalfMs: 150,
+  /** Specular sheen sweep across a freshly flipped card face. CSS: `.card-sheen`. */
+  sheenMs: 420,
 
   // ── reveal staggering (suspense; the cái flips last) ─────────────────
   /** Extra delay per seat before its hand flips. */
-  seatFlipStaggerMs: 90,
+  seatFlipStaggerMs: 115,
   /** Extra delay per card within a hand. */
-  cardFlipStaggerMs: 50,
+  cardFlipStaggerMs: 65,
   /** Drama beat before the first flip of the reveal. */
-  flipLeadMs: 80,
+  flipLeadMs: 110,
   /** My-hand flip lead when I'm a con (not the cái). */
-  conFlipLeadMs: 80,
+  conFlipLeadMs: 95,
   /** Pause after the last flip before the result overlay + HUD balance settle. */
-  settleBeatMs: 500,
+  settleBeatMs: 650,
   /** First-flip lead for a history-replay hand. */
   replayLeadMs: 60,
 
-  // ── chips ─────────────────────────────────────────────────────────────
-  /** Chip-flight duration (bet button → my seat pot). */
-  chipFlightMs: 380,
-  /** Stagger between the flying chips. */
-  chipStaggerMs: 50,
+  // ── chips / plaques ──────────────────────────────────────────────────
+  /** Plaque/chip-flight duration (bet button → my seat plaque stack). */
+  chipFlightMs: 420,
+  /** Stagger between flying plaques. */
+  chipStaggerMs: 55,
+  /** Plaque slide duration toward the winner during REVEAL. */
+  plaqueSlideMs: 480,
+  /** Delay before losing plaques start sliding toward the winner. */
+  plaqueSlideDelayMs: 420,
+  /** Rolling numeric chip counter duration. */
+  chipRollMs: 520,
+
+  // ── 3D transitions & camera feel ─────────────────────────────────────
+  /** Sweep-back duration when old cards gather to the deck between rounds. */
+  cardSweepMs: 380,
+  /** Decaying camera micro-shake duration (jackpot / table slam). */
+  cameraShakeMs: 280,
+  /** Anti-spam cooldown for Table Slam. */
+  tableSlamCooldownMs: 3000,
 
   // ── banners / flashes / misc ─────────────────────────────────────────
   /** HUD ±delta balance flash. CSS: `balanceFlash`. */
   balanceFlashMs: 1200,
-  /** "Đã chốt cược" banner lifetime. */
-  closedBannerMs: 900,
+  /** Red chop-seal "CHỐT CƯỢC" stamp lifetime at the start of deal. */
+  closedBannerMs: 1050,
   /** Phase crossfade in. CSS: `phaseEnter`. */
   phaseEnterMs: 180,
   /** Phase crossfade out. CSS: `phaseLeave` (and the PhaseSwap cleanup timeout). */
@@ -75,7 +87,9 @@ export function applyAnimationVars(root: HTMLElement = document.documentElement)
   const set = (name: string, ms: number) => root.style.setProperty(name, `${ms}ms`);
   set('--anim-deal-flight', ANIM.dealFlightMs);
   set('--anim-deal-in', ANIM.dealInMs);
+  set('--anim-shuffle', ANIM.shuffleMs);
   set('--anim-flip-half', ANIM.flipHalfMs);
+  set('--anim-sheen', ANIM.sheenMs);
   set('--anim-balance-flash', ANIM.balanceFlashMs);
   set('--anim-phase-enter', ANIM.phaseEnterMs);
   set('--anim-phase-leave', ANIM.phaseLeaveMs);

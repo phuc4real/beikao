@@ -27,7 +27,7 @@ npx wrangler d1 migrations apply beikao --local
 
 # Run the Worker + DOs + local D1, serving the built SPA:
 npm run build            # produces dist/ (the Static Assets the Worker serves)
-npm run cf:dev           # wrangler dev  → http://127.0.0.1:8788
+npm run cf:dev           # wrangler dev  → http://127.0.0.1:8787
 
 # Typecheck the Worker (separate from the app's tsc -b):
 npm run cf:typecheck
@@ -45,13 +45,13 @@ the SPA is same-origin, so a dev proxy is how you point it anywhere:
 ```bash
 # terminal 1 — the backend (Worker + DOs + local D1):
 npm run cf:dev
-# terminal 2 — Vite + HMR, proxying /api → http://127.0.0.1:8788 (the default):
+# terminal 2 — Vite + HMR, proxying /api → http://127.0.0.1:8787 (the default):
 npm run dev
 # …or point the proxy at the deployed Worker instead of a local one:
 WORKER_ORIGIN=https://beikao.<subdomain>.workers.dev npm run dev
 ```
 
-The proxy target is `WORKER_ORIGIN` (default `http://127.0.0.1:8788`), configured
+The proxy target is `WORKER_ORIGIN` (default `http://127.0.0.1:8787`), configured
 in `vite.config.ts`. No client code/env change is needed — the browser talks to
 Vite's origin and Vite forwards `/api` (with `ws: true`) to the Worker.
 
@@ -91,7 +91,7 @@ Supabase is fully removed (the `supabase/` functions/migrations, the
 `@supabase/supabase-js` dep, `build:functions`, the `VITE_SUPABASE_*` env, the
 `network/backend.ts` selector + `VITE_BACKEND` flag, the `network/supabase/*` and
 `app/session/supabaseSession.ts` impls, and the GitHub Pages workflow). Cloudflare
-is the only backend. `release/worker` carries this; merge it to `main` when ready.
+is the only backend. `main` is the production deploy branch.
 
 ## What's deleted vs. Supabase (already gone in this backend)
 

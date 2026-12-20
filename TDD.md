@@ -9,7 +9,7 @@
 
 ## 1. Summary
 
-> **As-built (Phase 3 complete):** the implemented backend is **Supabase** (server-authoritative — see §19). The host-authoritative **P2P/WebRTC (PeerJS) transport described in §2–§16 has been removed**; those sections are retained as design history and as the rationale for the migration. The pure game engine, `RoomState`, and the `GameAuthority` state machine described below are unchanged — they now run inside Edge Functions instead of the host's browser.
+> **As-built (current):** the implemented backend is **Cloudflare** (Workers + Durable Objects + D1 — see §20). Both the earlier host-authoritative **P2P/WebRTC (PeerJS, §2–§16)** and **Supabase (§19)** backends have been removed; those sections are retained as design history and as the rationale for the migrations. The pure game engine, `RoomState`, and the `GameAuthority` state machine described below are unchanged — they now run inside per-room Durable Objects instead of the host's browser.
 
 A static React SPA, deployed on GitHub Pages, implementing a **host-authoritative** peer-to-peer **Bài cào** game over WebRTC (PeerJS). One player's browser is both the **authority** (owns deck, RNG, validation, payouts, state) and a **participant** — specifically the **cái (dealer)**, a real player everyone else bets against. Clients are render-only mirrors that send *intentions* and receive authoritative *snapshots*.
 
@@ -714,7 +714,7 @@ loop is gone); `room_secrets` + RLS → DO private storage; `room_directory` vie
 D1 table + `LobbyDO`; profile RPCs → D1 + Worker handlers; anonymous Supabase Auth →
 a **Worker-minted signed token** (HMAC over `{uid}`, `AUTH_SIGNING_KEY`); GitHub Pages
 + Actions → the same Worker + **Cloudflare Workers Builds** (production branch
-`release/worker`). The Deno import-map + `build:functions` bundle step is gone — the
+`main`). The Deno import-map + `build:functions` bundle step is gone — the
 Worker imports `src/` directly (esbuild resolves `@/` via the root-tsconfig `paths`).
 
 **WS protocol** (`src/network/cf/protocol.ts`, shared client+DO). Client→server:

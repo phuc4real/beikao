@@ -11,8 +11,8 @@ const base = process.env.BASE_PATH ?? '/';
 // has no backend URL of its own. To run `npm run dev` (Vite + HMR) against a
 // Worker, proxy /api (REST + the room/lobby WebSockets) to that Worker. Point it
 // at a local `wrangler dev` (default) or the deployed Worker via WORKER_ORIGIN:
-//   npm run cf:dev                       # terminal 1: Worker + DOs + local D1 (:8788)
-//   npm run dev                          # terminal 2: Vite + HMR, proxying → :8788
+//   npm run cf:dev                       # terminal 1: Worker + DOs + local D1 (:8787)
+//   npm run dev                          # terminal 2: Vite + HMR, proxying → :8787
 //   WORKER_ORIGIN=https://beikao.<sub>.workers.dev npm run dev   # → the live Worker
 const workerOrigin = process.env.WORKER_ORIGIN ?? 'http://127.0.0.1:8787';
 

@@ -1,6 +1,6 @@
 # Cloudflare migration plan — Supabase → Workers + Durable Objects
 
-> Status: **accepted — in progress on the `release/worker` branch.** This is the planning
+> Status: **completed — merged into `main` (which is now the production Worker deploy branch; this doc is kept as architectural history).** This is the planning
 > doc for moving the *entire* stack off Supabase + GitHub Pages onto Cloudflare:
 > server-authoritative backend → Workers + Durable Objects + D1, **and static hosting
 > → the same Worker (static assets), one deploy, one origin.** It mirrors the approach

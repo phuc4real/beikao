@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-The MVP **plus Phase 2** is implemented and green. The backend has migrated **from Supabase to Cloudflare** — one **Worker** serves the SPA (Static Assets) **and** the API/WS same-origin, a per-room **Durable Object** (`RoomDO`) holds the `GameAuthority` + the WebSocket set + the betting-deadline alarm, and **D1** holds durable balances + the room directory. Both the earlier P2P/PeerJS layer and the Supabase backend have been **removed**. The app is a Vite + React + TS SPA with a fully-tested game engine, a single Cloudflare-backed `Session` (`CloudflareSession`), and the Home/Room UI (the waiting lobby and the game share **one table screen** — see Code map). `npm run build`, `npm run lint`, `npm run test` (54 tests), and `npm run cf:typecheck` all pass. Deploys go through **Cloudflare Workers Builds** (connected repo, production branch `release/worker`) — there is no GitHub Actions workflow. Backend setup/deploy: **`cloudflare/README.md`**; the design rationale: `cloudflare_migration_plan.md`.
+The MVP **plus Phase 2** is implemented and green. The backend has migrated **from Supabase to Cloudflare** — one **Worker** serves the SPA (Static Assets) **and** the API/WS same-origin, a per-room **Durable Object** (`RoomDO`) holds the `GameAuthority` + the WebSocket set + the betting-deadline alarm, and **D1** holds durable balances + the room directory. Both the earlier P2P/PeerJS layer and the Supabase backend have been **removed**. The app is a Vite + React + TS SPA with a fully-tested game engine, a single Cloudflare-backed `Session` (`CloudflareSession`), and the Home/Room UI (the waiting lobby and the game share **one table screen** — see Code map). `npm run build`, `npm run lint`, `npm run test` (54 tests), and `npm run cf:typecheck` all pass. Deploys go through **Cloudflare Workers Builds** (connected repo, production branch `main`) — there is no GitHub Actions workflow. Backend setup/deploy: **`cloudflare/README.md`**; the design rationale: `cloudflare_migration_plan.md`.
 
 **UI v2 ("Lacquer & Gold") is implemented** from the `design_handoff_beikao/` handoff per `beikao_ui_v2_plan.md` — a presentation-only refactor (engine/authority/protocol untouched): design tokens in `src/styles/theme.css` (mirrored in `tailwind.config.js`), Be Vietnam Pro / Playfair Display via `@fontsource`, card faces + three card backs (`src/components/cards/` — faces are simplified: corner indices + big centre rank/suit, courts framed; no pip grids; the `TableCard` flip is a **midpoint face-swap** — turn edge-on, swap the single rendered face, turn back — deliberately not a coplanar two-face `preserve-3d`/`backface-visibility` flip, which mis-renders on some GPU/display-scaling combos), elliptical felt table with arc seating (`src/components/table/`), result overlay, and client-only cosmetic prefs (`src/utils/prefs.ts`, localStorage). Vietnamese text must always render in Be Vietnam Pro (Playfair is for the Latin "BEIKAO" wordmark only); money displays use `vi-VN` grouping via `src/utils/money.ts`.
 
@@ -31,8 +31,8 @@ npm run cf:typecheck # typecheck the Worker (cloudflare/) — separate from tsc 
 npm run cf:deploy    # wrangler deploy (usually done by Workers Builds, not by hand)
 npx vitest run src/features/cao/hand.test.ts   # a single test file
 
-# Local full-stack loop: run cf:dev (backend on :8788) AND dev (UI w/ HMR) together —
-#   Vite proxies /api to WORKER_ORIGIN (default http://127.0.0.1:8788). The SPA is
+# Local full-stack loop: run cf:dev (backend on :8787) AND dev (UI w/ HMR) together —
+#   Vite proxies /api to WORKER_ORIGIN (default http://127.0.0.1:8787). The SPA is
 #   same-origin (derives API/WS from window.location), so the proxy is how you point
 #   it anywhere. Aim it at the live Worker instead:
 #   WORKER_ORIGIN=https://beikao.<subdomain>.workers.dev npm run dev

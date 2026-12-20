@@ -1,10 +1,9 @@
-# Cloudflare Worker — beikao (see cloudflare_migration_plan.md §9.1).
+# Cloudflare Worker — beikao (see cloudflare/README.md).
 #
 # One Worker serves BOTH the built SPA (Static Assets) and the API/WS routes, so
-# the browser, the API, and the WebSocket are all same-origin. Phase C0 is a
-# scaffold: a health endpoint, anonymous-token minting, and a WS echo RoomDO used
-# only to measure round-trip latency vs. the ~1.3s Supabase baseline. The real
-# RoomDO/LobbyDO/D1 land in C1.
+# the browser, the API, and the WebSocket are all same-origin. RoomDO owns
+# per-room state/sockets/alarms, LobbyDO relays room-browser updates, and D1
+# stores cross-room profiles and the room directory.
 
 name = "beikao"
 main = "cloudflare/src/worker.ts"

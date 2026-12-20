@@ -10,7 +10,7 @@ A browser-based multiplayer [Bài cào](https://vi.wikipedia.org/wiki/Bài_cào)
 npm install
 npm run build                # build the SPA the Worker serves
 npx wrangler d1 migrations apply beikao --local   # first time
-npm run cf:dev               # Worker + Durable Objects + local D1 → http://127.0.0.1:8788
+npm run cf:dev               # Worker + Durable Objects + local D1 → http://127.0.0.1:8787
 ```
 
 No env vars are needed — the app is same-origin, so the client derives the API/WebSocket URLs from `window.location`. Create a room and share the code to join. (`npm run dev` runs Vite for pure-UI iteration, but the API/WS only exist under the Worker — use `cf:dev` to exercise the backend.) See [`cloudflare/README.md`](./cloudflare/README.md) for setup + deploy.
@@ -35,7 +35,7 @@ Run a single test file: `npx vitest run src/features/cao/hand.test.ts`
 
 ## Backend
 
-All multiplayer goes through one **Cloudflare Worker** (no WebRTC/TURN, no signaling broker): the browser opens a WebSocket to the room's **Durable Object**, which runs the game authority in-isolate and pushes state back; cross-room data (durable balances + the room directory) lives in **D1**. Deploys go through **Cloudflare Workers Builds** (connected to the repo, production branch `release/worker`). Setup + deploy details in [`cloudflare/README.md`](./cloudflare/README.md).
+All multiplayer goes through one **Cloudflare Worker** (no WebRTC/TURN, no signaling broker): the browser opens a WebSocket to the room's **Durable Object**, which runs the game authority in-isolate and pushes state back; cross-room data (durable balances + the room directory) lives in **D1**. Deploys go through **Cloudflare Workers Builds** (connected to the repo, production branch `main`). Setup + deploy details in [`cloudflare/README.md`](./cloudflare/README.md).
 
 ## Status
 

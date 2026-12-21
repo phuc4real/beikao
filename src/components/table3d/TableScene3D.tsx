@@ -20,12 +20,12 @@ import { PlayerHand3D } from './PlayerHand3D';
 import { SweepingCards3D, type SweepCardSpec } from './SweepingCards3D';
 import { seat3DPose } from './geometry';
 
-const DEFAULT_CAM_POS = new THREE.Vector3(0, 1.82, 3.28);
-const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0.34, -0.35);
-const BETTING_CAM_POS = new THREE.Vector3(0, 1.98, 3.38);
-const BETTING_CAM_TARGET = new THREE.Vector3(0, 0.22, -0.24);
-const DEALING_CAM_POS = new THREE.Vector3(0, 1.78, 3.2);
-const DEALING_CAM_TARGET = new THREE.Vector3(0, 0.34, -0.36);
+const DEFAULT_CAM_POS = new THREE.Vector3(0, 1.94, 3.72);
+const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0.32, -0.32);
+const BETTING_CAM_POS = new THREE.Vector3(0, 2.08, 3.82);
+const BETTING_CAM_TARGET = new THREE.Vector3(0, 0.22, -0.22);
+const DEALING_CAM_POS = new THREE.Vector3(0, 1.9, 3.62);
+const DEALING_CAM_TARGET = new THREE.Vector3(0, 0.32, -0.34);
 
 const MY_PLAQUE_POS: [number, number, number] = [0.92, 0, 0.86];
 
@@ -68,7 +68,7 @@ export function TableScene3D(props: TableScene3DProps) {
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ position: [DEFAULT_CAM_POS.x, DEFAULT_CAM_POS.y, DEFAULT_CAM_POS.z], fov: 46, near: 0.1, far: 40 }}
+          camera={{ position: [DEFAULT_CAM_POS.x, DEFAULT_CAM_POS.y, DEFAULT_CAM_POS.z], fov: 48, near: 0.1, far: 40 }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
           <color attach="background" args={['#140506']} />
@@ -548,8 +548,8 @@ function CameraRig3D({
       dampingFactor={0.08}
       rotateSpeed={0.58}
       zoomSpeed={0.65}
-      minDistance={2.35}
-      maxDistance={4.9}
+      minDistance={2.45}
+      maxDistance={5.4}
       minPolarAngle={0.45}
       maxPolarAngle={1.22}
       minAzimuthAngle={-0.98}

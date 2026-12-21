@@ -206,7 +206,7 @@ export function MyHandBar({
           {round.endsAt != null && <TimerRing endsAt={round.endsAt} total={DEALING_TIMEOUT_MS / 1000} />}
           <div className="flex flex-col items-center gap-1.5">
             <span className="font-display text-xs font-semibold text-gold-light">
-              👆 Nhấp từng lá để lật ({flippedCount}/3)
+              Nhấp từng lá để lật ({flippedCount}/3)
             </span>
             <Button className="px-4 py-1.5 text-xs" onClick={onFlipAll}>
               Lật tất cả

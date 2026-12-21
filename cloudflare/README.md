@@ -1,18 +1,17 @@
 # Cloudflare backend (Workers + Durable Objects + D1)
 
-Operational guide for the Cloudflare backend that replaces Supabase (see
-`../cloudflare_migration_plan.md` for the design). One Worker serves the SPA
-(Static Assets) **and** the API/WS, so everything is same-origin.
+Operational guide for Beikao's Cloudflare backend (see `../docs/TDD.md` for architecture details). One Worker serves the SPA (Static Assets) **and** the API/WS, so everything is same-origin.
 
 ```
 cloudflare/
-  src/worker.ts    Router: /api/* + WS upgrades; else → static assets (SPA fallback)
-  src/roomDO.ts    RoomDO — GameAuthority + WebSocket set + betting-deadline alarm
-  src/lobbyDO.ts   LobbyDO — live room-browser change pings
-  src/auth.ts      Signed-token (HMAC) mint/verify — the anonymous identity
-  src/d1.ts        Profiles (durable balances/stats/wallet) + room directory
-  src/stats.ts     roundResults() — per-player settle rows for D1
-  migrations/      D1 (SQLite) schema
+  src/worker.ts     Router: /api/* + WS upgrades; else → static assets (SPA fallback)
+  src/roomDO.ts     RoomDO — GameAuthority + WebSocket set + alarm-multiplexed timers
+  src/lobbyDO.ts    LobbyDO — live room-browser change pings
+  src/botRunner.ts  CSPRNG server-side Bot AI action planner
+  src/auth.ts       Signed-token (HMAC) mint/verify — the anonymous identity
+  src/d1.ts         Profiles (durable balances/stats/wallet) + room directory
+  src/stats.ts      roundResults() — per-player settle rows for D1
+  migrations/       D1 (SQLite) schema (0001_init.sql, 0002_room_pin.sql)
 ```
 
 The engine/authority/protocol are reused **verbatim** from `../src/` (imported as
@@ -74,28 +73,10 @@ Vite's origin and Vite forwards `/api` (with `ws: true`) to the Worker.
 The SPA has no env vars — it's same-origin, so the client derives the API/WS URLs
 from `window.location`.
 
-## Going live (no data migration — fresh start)
-
-We start fresh on Cloudflare; there is no Supabase data to carry over (rooms are
-ephemeral and player profiles begin empty).
+## Going live
 
 1. **Point the custom domain** at the Worker (uncomment the `[routes]` block in
    `wrangler.toml`; the domain must be on Cloudflare). Verify `wss://…/api/room/:code`
    works over the real domain.
-2. **Verify** on the live Worker: create/join, a full round, wallet top-up/daily,
-   the room browser, and reconnect after a reload.
-
-## Teardown — done
-
-Supabase is fully removed (the `supabase/` functions/migrations, the
-`@supabase/supabase-js` dep, `build:functions`, the `VITE_SUPABASE_*` env, the
-`network/backend.ts` selector + `VITE_BACKEND` flag, the `network/supabase/*` and
-`app/session/supabaseSession.ts` impls, and the GitHub Pages workflow). Cloudflare
-is the only backend. `main` is the production deploy branch.
-
-## What's deleted vs. Supabase (already gone in this backend)
-
-OCC `version`/retry loops, the presence reporter + heartbeat + `sync_presence`,
-`pg_cron` + the `tick` function + the client `CLOSE_BETTING` failsafe, the
-`room_secrets` table + RLS, and per-request authority rehydration — the DO holds
-the warm authority in-isolate and a single Alarm owns the deadline.
+2. **Verify** on the live Worker: create/join, a full round (including Bots & PIN rooms),
+   wallet top-up/daily gift, the room browser, and reconnect after a reload.

@@ -1,49 +1,129 @@
-# Bài Cào — Multiplayer
+# Beikao · 三張 — Multiplayer Bài Cào
 
-A browser-based multiplayer [Bài cào](https://vi.wikipedia.org/wiki/Bài_cào) (Vietnamese 3-card game). A React SPA served by a **Cloudflare Worker** that also hosts the server-authoritative backend — **Durable Objects** (one per room: the game authority + the WebSocket set + the betting-deadline alarm) and **D1** (durable balances + the room directory), all same-origin. The room creator is the **cái (dealer)** — a real player everyone bets against.
+![Beikao — 1930s Shanghai Grand Gambling Salon](./public/og-cover.jpg)
 
-> **History:** the app began as host-authoritative peer-to-peer (WebRTC/PeerJS), then moved to a Supabase backend (Postgres + Realtime + Edge Functions), and now runs on Cloudflare (Workers + Durable Objects + D1). Those earlier layers have been **removed**; the docs retain some sections as design history. See [GDD.md](./GDD.md) (game design), [TDD.md](./TDD.md) (technical design), [CLAUDE.md](./CLAUDE.md) (contributor orientation), and [`cloudflare/README.md`](./cloudflare/README.md) (backend ops).
+A browser-based multiplayer **[Bài cào](https://vi.wikipedia.org/wiki/B%C3%A0i_c%C3%A0o)** (Vietnamese 3-card game) styled after a **1930s Shanghai / Hong Kong Art Deco Grand Gambling Salon × Vietnamese Lacquer & Gold**.
 
-## Quick start
+Built as a same-origin **React + Three.js** SPA served by a single **Cloudflare Worker**, backed by **Durable Objects** (one per room for the server-authoritative game engine, WebSocket fan-out, Bot AI, and round alarms) and **Cloudflare D1** (durable player balances, stats, and live room directory).
+
+---
+
+## Features
+
+- **Real-time 3D Art Deco Salon + 2D Fallback:** Interactive Three.js / React Three Fiber table with seamless wool baize & mahogany PBR textures, spring-physics card peel/flip (`1`/`2`/`3` & drag-to-peel), Macau casino plaque stacks, dynamic camera framing, and a 1-click toggle to a lightweight 2D table.
+- **Vietnamese Lacquer & Gold Aesthetics:** Three selectable gilded card backs (**Trống Đồng**, **Phượng Hoàng**, **Hoa Sen**), custom 1930s Art Deco SVG iconography, and oil-painting 1930s Shanghai character portraits for every player and bot.
+- **Two Classic Modes + Party Mode:**
+  - **Cào Cái:** Players bet against a real player serving as the *Cái* (dealer), with Rebet/2× controls and optional Cào 9 / Ba Tiên bonus payouts.
+  - **Cào Rùa:** Equal-ante shared pot — highest hand sweeps the table.
+  - **Tiệc Thần Bài (Party Mode):** Fair server-rolled round modifiers (*Cào Chín ×2*, *Ba Tiên ×2*, *Siêu Tốc 8s*, *Ván Kín — Ẩn Cược*, *Lật Nhanh 20s*).
+- **Server-Side Bot AI:** Practice solo or fill seats anytime with up to 6 CSPRNG-driven 1930s Shanghai personas (*Hứa Văn Cường*, *Đinh Lực*, *Phùng Trình Trình*, *Cao Tiến*, etc.) running inside `RoomDO` via alarm multiplexing.
+- **Provably-Fair Commit–Reveal Deck:** Before betting opens, the server publishes `SHA-256(hostSeed)`; players contribute entropy seeds; after Reveal, any client can re-derive and verify the exact deal order via the in-game fairness badge.
+- **Hybrid 1930s Jazz Audio Engine:** Streaming scene-aware BGM (2-track Shanghai lounge menu playlist, tense table groove, upbeat Party Swing) with crossfades, automatic in-room volume ducking, tab-visibility pause, decoded orchestral/jazz Win/Lose/Ba Tiên stingers, and low-latency procedural Web Audio foley (with full offline synth fallback).
+- **Multiplayer Polish:** Live public room browser, optional 4-digit PIN-locked private rooms, spectator mode (seat↔watch switching between rounds), host moderation (kick / transfer Cái), table slam & quick callouts, WebSocket RTT latency badge, reconnect-after-reload, and IndexedDB round history.
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Node.js 20+
+- npm 10+
+
+### Run Full-Stack Locally (Worker + Durable Objects + Local D1)
 
 ```bash
 npm install
-npm run build                # build the SPA the Worker serves
-npx wrangler d1 migrations apply beikao --local   # first time
-npm run cf:dev               # Worker + Durable Objects + local D1 → http://127.0.0.1:8787
+npm run build                                     # Build SPA to dist/
+npx wrangler d1 migrations apply beikao --local   # Apply D1 schema locally (first time)
+npm run cf:dev                                    # http://127.0.0.1:8787
 ```
 
-No env vars are needed — the app is same-origin, so the client derives the API/WebSocket URLs from `window.location`. Create a room and share the code to join. (`npm run dev` runs Vite for pure-UI iteration, but the API/WS only exist under the Worker — use `cf:dev` to exercise the backend.) See [`cloudflare/README.md`](./cloudflare/README.md) for setup + deploy.
+No client environment variables are required — the SPA is same-origin and derives all REST/WebSocket URLs from `window.location`.
+
+### Fast UI Development (Vite HMR → Local Worker Proxy)
+
+```bash
+# Terminal 1 — Cloudflare Worker backend (:8787)
+npm run cf:dev
+
+# Terminal 2 — Vite HMR dev server proxying /api (+ WS) to :8787
+npm run dev
+```
+
+---
 
 ## Scripts
 
-| Command | Purpose |
+| Command | Description |
 | --- | --- |
-| `npm run dev` | Dev server (Vite). |
-| `npm run build` | Typecheck + production build to `dist/`. |
-| `npm run preview` | Serve the production build locally. |
-| `npm run test` | Run the Vitest suite once. |
-| `npm run test:watch` | Watch mode. |
-| `npm run test:cov` | Coverage report. |
-| `npm run typecheck` | Type-check without emitting. |
-| `npm run lint` | ESLint. |
-| `npm run cf:dev` | Run the Worker + Durable Objects + local D1 (serves `dist/`). |
-| `npm run cf:deploy` | `wrangler deploy` (Worker + DOs + Static Assets). |
-| `npm run cf:typecheck` | Type-check the Worker (`cloudflare/`). |
+| `npm run dev` | Start Vite dev server with HMR (proxies `/api` to `WORKER_ORIGIN`, default `http://127.0.0.1:8787`). |
+| `npm run build` | Type-check (`tsc -b`) and build production bundle to `dist/`. |
+| `npm run preview` | Preview the built `dist/` bundle locally. |
+| `npm run test` | Run the Vitest unit test suite once. |
+| `npm run test:watch` | Run Vitest in watch mode. |
+| `npm run test:cov` | Run Vitest with coverage report. |
+| `npm run typecheck` | Type-check the frontend (`tsc -b --noEmit`). |
+| `npm run cf:typecheck` | Type-check the Cloudflare Worker (`cloudflare/`). |
+| `npm run lint` | Run ESLint across the repository. |
+| `npm run cf:dev` | Run local Worker + Durable Objects + D1 serving `dist/`. |
+| `npm run cf:deploy` | Deploy Worker, Durable Objects, and Static Assets via Wrangler. |
 
-Run a single test file: `npx vitest run src/features/cao/hand.test.ts`
+Run a single test file:
+```bash
+npx vitest run src/features/cao/hand.test.ts
+```
 
-## Backend
+---
 
-All multiplayer goes through one **Cloudflare Worker** (no WebRTC/TURN, no signaling broker): the browser opens a WebSocket to the room's **Durable Object**, which runs the game authority in-isolate and pushes state back; cross-room data (durable balances + the room directory) lives in **D1**. Deploys go through **Cloudflare Workers Builds** (connected to the repo, production branch `main`). Setup + deploy details in [`cloudflare/README.md`](./cloudflare/README.md).
+## Architecture
 
-## Status
+```text
+Browser (React 18 + R3F 3D + Zustand)
+   │  Same-origin HTTPS + WebSocket (/api/room/:code, /api/lobby)
+   ▼
+Cloudflare Worker (cloudflare/src/worker.ts)
+   ├── Static Assets ──► dist/ (SPA, WebP textures/avatars, MP3 BGM/stingers)
+   ├── RoomDO        ──► GameAuthority (reused verbatim from src/features/room/)
+   │                     + WebSockets + Bot AI + Alarm-driven timers
+   ├── LobbyDO       ──► Live public room-directory change broadcasts
+   └── Cloudflare D1 ──► Durable player wallets, stats, and room listings
+```
 
-- ✅ Game engine (scoring, ba tiên, suit tie-break, settlement) — fully unit-tested; reused **verbatim** server-side in the Durable Object
-- ✅ **Cloudflare backend:** server-authoritative authority in a per-room Durable Object (WebSocket transport, in-isolate state, betting-deadline alarm), server RNG, provably-fair commit–reveal, exact socket-based presence, signed-token anonymous identity, durable cross-room balances + wallet, live room-discovery browser — all same-origin on one Worker
-- ✅ UI: Home (create / join / browse) + a **single table screen** (the waiting lobby *is* the table), betting timer, card-deal + chip animations, reveal, chat with popup bubbles, reactions, history, spectator with seat↔watch switching between rounds
-- ✅ **UI v2 — "Lacquer & Gold"** (from `design_handoff_beikao/`): sơn mài red + gold-leaf design system, Be Vietnam Pro typography, SVG card faces with three selectable backs (trống đồng / phượng hoàng / hoa sen), elliptical felt table with arc seating, chip-button betting bar with countdown ring, result overlay; personal card-back/chip-style prefs in localStorage
-- 🗑️ The earlier **P2P/WebRTC (PeerJS)** and **Supabase (Postgres/Realtime/Edge Functions)** backends have been removed
-- ⏳ Custom-domain cutover, rotating cái, tournaments, email/OAuth identity upgrade (see TDD phasing)
+## Project Structure
 
-Virtual chips only — play money, not real-money gambling.
+```text
+├── src/
+│   ├── features/cao/        # Pure, deterministic 3-card engine + unit tests
+│   ├── features/room/       # Server-authoritative GameAuthority, fairness, presets
+│   ├── features/history/    # IndexedDB round history persistence
+│   ├── network/             # Zod protocol schemas & same-origin Cloudflare client
+│   ├── app/                 # Router, Zustand store, CloudflareSession
+│   ├── pages/               # HomePage & RoomPage
+│   ├── components/          # HUD, modals, 2D table, and table3d/ (R3F 3D salon)
+│   ├── hooks/               # Audio observer, room directory, desktop hotkeys
+│   └── utils/               # Hybrid audio engine, prefs, crypto, money formatting
+├── cloudflare/
+│   ├── src/                 # Worker router, RoomDO, LobbyDO, BotRunner, Auth, D1
+│   ├── migrations/          # SQLite D1 migrations (0001_init.sql, 0002_room_pin.sql)
+│   └── README.md            # Cloudflare setup & deployment runbook
+├── public/
+│   ├── assets/              # Optimized WebP card backs, PBR textures, 1930s portraits
+│   ├── audio/               # Normalized MP3 BGM tracks & Win/Lose/Ba Tiên stingers
+│   └── og-cover.jpg         # 1200×630 OpenGraph key art
+└── docs/
+    ├── GDD.md               # Game Design Document (rules, modes, economy)
+    └── TDD.md               # Technical Design Document (architecture, protocol, fairness)
+```
+
+---
+
+## Documentation
+
+- [docs/GDD.md](./docs/GDD.md) — Game rules (nút, cào 9, ba tiên, suit tie-break `♦ > ♥ > ♣ > ♠`), modes, and economy.
+- [docs/TDD.md](./docs/TDD.md) — System architecture, WebSocket protocol, provably-fair scheme, and invariants.
+- [cloudflare/README.md](./cloudflare/README.md) — Local Worker workflow, D1 migrations, secrets, and production deployment.
+- [CLAUDE.md](./CLAUDE.md) — Contributor & AI-agent codebase orientation.
+
+---
+
+> Virtual chips only — play money for entertainment, not real-money gambling.

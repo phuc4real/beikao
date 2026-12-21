@@ -285,17 +285,19 @@ export function GameTable() {
     };
   }, [lastSlam]);
 
-  // Play soft pop sound when a new quick callout arrives.
-  const prevCalloutIdsRef = useRef<string>('');
+  // Play soft pop sound only when a brand-new quick callout arrives (not when an old one expires).
+  const prevCalloutIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    const key = Object.values(callouts)
-      .map((c) => c.id)
-      .sort()
-      .join(',');
-    if (key && key !== prevCalloutIdsRef.current) {
-      playChatPop();
+    const nextIds = new Set(Object.values(callouts).map((c) => c.id));
+    let hasNew = false;
+    for (const id of nextIds) {
+      if (!prevCalloutIdsRef.current.has(id)) {
+        hasNew = true;
+        break;
+      }
     }
-    prevCalloutIdsRef.current = key;
+    if (hasNew) playChatPop();
+    prevCalloutIdsRef.current = nextIds;
   }, [callouts]);
 
   // Opponents take the felt arc; I live in the bottom bar. Spectators watch

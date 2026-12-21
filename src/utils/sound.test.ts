@@ -18,6 +18,7 @@ import {
   playWin,
   setBgmDucked,
   setBgmScene,
+  stopStinger,
   syncAudioPrefs,
   unlockAudio,
 } from './sound';
@@ -77,6 +78,7 @@ describe('sound & audio prefs', () => {
       playWin();
       playLose();
       playCaoJackpot();
+      stopStinger();
       playTableSlam();
       playChipRollTick(5);
       playChatPop();

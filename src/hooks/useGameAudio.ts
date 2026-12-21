@@ -13,6 +13,7 @@ import {
   playShuffle,
   playWin,
   setBgmScene,
+  stopStinger,
 } from '@/utils/sound';
 import type { PlayerView, ReactionMsg, RoomState, RoomStatus } from '@/features/room/types';
 
@@ -56,7 +57,13 @@ export function useGameAudio(
     timersRef.current.clear();
   };
 
-  useEffect(() => clearScheduled, []);
+  useEffect(
+    () => () => {
+      clearScheduled();
+      stopStinger(0.15);
+    },
+    [],
+  );
 
   // Switch BGM dynamically between quiet room Lobby, standard Table groove, and Party Swing
   useEffect(() => {
@@ -81,6 +88,7 @@ export function useGameAudio(
 
     if (nextStatus === 'BETTING' && (prevStatus !== 'BETTING' || prevRound !== nextRound)) {
       clearScheduled();
+      stopStinger(0.14);
       playShuffle();
     }
 

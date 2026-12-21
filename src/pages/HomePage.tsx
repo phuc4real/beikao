@@ -27,7 +27,7 @@ import { useGame } from '@/app/store/store';
 import { useRoomDirectory } from '@/hooks/useRoomDirectory';
 import type { RoomConfig } from '@/features/room/types';
 import { usePrefs } from '@/utils/prefs';
-import { playUiClick } from '@/utils/sound';
+import { playUiClick, setBgmScene } from '@/utils/sound';
 import { getStoredName, setStoredName } from '@/utils/storage';
 
 // Lazy-load the 3D live backdrop so the initial Home bundle stays lightweight.
@@ -72,6 +72,11 @@ export function HomePage() {
   const { rooms } = useRoomDirectory();
   const trimmedName = name.trim();
   const canEnter = trimmedName.length > 0;
+
+  // Switch BGM smoothly to the 1930s Shanghai lounge menu playlist.
+  useEffect(() => {
+    setBgmScene('menu');
+  }, []);
 
   // Prefill & open JoinCodeModal from share links (?room=BAC-XXXX).
   useEffect(() => {

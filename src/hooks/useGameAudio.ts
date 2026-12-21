@@ -12,6 +12,7 @@ import {
   playReaction,
   playShuffle,
   playWin,
+  setBgmScene,
 } from '@/utils/sound';
 import type { PlayerView, ReactionMsg, RoomState, RoomStatus } from '@/features/room/types';
 
@@ -56,6 +57,17 @@ export function useGameAudio(
   };
 
   useEffect(() => clearScheduled, []);
+
+  // Switch BGM dynamically between Lobby lounge, standard Table groove, and Party Swing
+  useEffect(() => {
+    if (room.status === 'LOBBY') {
+      setBgmScene('menu');
+    } else if (room.config.partyMode) {
+      setBgmScene('party');
+    } else {
+      setBgmScene('table');
+    }
+  }, [room.status, room.config.partyMode]);
 
   // Round phase transitions: shuffle, deal cascade, card flips, reveal outcome
   useEffect(() => {

@@ -17,6 +17,7 @@ import {
   playUiClick,
   playWin,
   setBgmDucked,
+  setBgmScene,
   syncAudioPrefs,
   unlockAudio,
 } from './sound';
@@ -55,6 +56,10 @@ describe('sound & audio prefs', () => {
   it('calls every SFX and BGM helper safely without AudioContext', () => {
     expect(() => {
       unlockAudio();
+      setBgmScene('menu');
+      setBgmScene('table');
+      setBgmScene('party');
+      setBgmScene('menu');
       syncAudioPrefs();
       setBgmDucked(true);
       setBgmDucked(false);

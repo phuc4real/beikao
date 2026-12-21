@@ -1,11 +1,29 @@
+import { useState } from 'react';
 import type { CardBackDesign } from '@/utils/prefs';
 
 /**
- * The three lacquer-and-gold card backs from the design handoff:
- * drum (Đông Sơn bronze-drum star, default), phoenix, lotus.
- * Pure inline SVG — no image assets.
+ * The three lacquer-and-gold card backs:
+ * drum (Trống Đồng Đông Sơn, default), phoenix (Phượng Hoàng), lotus (Hoa Sen).
+ * Renders the gilded WebP card-back artwork with automatic inline SVG fallback.
  */
 export function CardBack({ design = 'drum' }: { design?: CardBackDesign }) {
+  const [failedDesign, setFailedDesign] = useState<CardBackDesign | null>(null);
+
+  if (failedDesign !== design) {
+    return (
+      <div className="cardback overflow-hidden">
+        <img
+          key={design}
+          src={`/assets/card/card-back-${design}.webp`}
+          alt=""
+          draggable={false}
+          className="h-full w-full object-cover"
+          onError={() => setFailedDesign(design)}
+        />
+      </div>
+    );
+  }
+
   if (design === 'phoenix') {
     return (
       <div className="cardback">

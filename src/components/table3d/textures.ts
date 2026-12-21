@@ -3,11 +3,19 @@ import { isFaceCard, isRedSuit, SUIT_SYMBOL, type Card } from '@/features/cao';
 import type { CardBackDesign } from '@/utils/prefs';
 
 /**
- * Procedural CanvasTextures for the 3D salon table and cards.
- * Cached by key so 52 card faces, 3 Vietnamese card backs, the Greek-key
- * mahogany rail, and the olive-emerald felt are drawn once and reused across
- * rounds with zero external image downloads.
+ * Hybrid CanvasTextures for the 3D salon table and cards:
+ * - Draws an immediate procedural fallback on frame 0 (zero blank flash, safe in headless tests)
+ * - Progressively upgrades in-place with optimized WebP art from /assets/card & /assets/textures
+ *   and flags `needsUpdate = true` so every 3D mesh updates seamlessly without remounting.
  */
+
+function loadImageAsset(url: string, onLoad: (img: HTMLImageElement) => void): void {
+  if (typeof Image === 'undefined') return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => onLoad(img);
+  img.src = url;
+}
 
 const faceCache = new Map<string, THREE.CanvasTexture>();
 const backCache = new Map<CardBackDesign, THREE.CanvasTexture>();
@@ -147,155 +155,56 @@ export function getCardBackTexture(design: CardBackDesign): THREE.CanvasTexture 
   const cached = backCache.get(design);
   if (cached) return cached;
 
-  const W = 512;
-  const H = 716;
+  const W = 640;
+  const H = 960;
   const [c, ctx] = makeCanvas(W, H);
 
-  // Base palette per Vietnamese design
-  const bg = ctx.createRadialGradient(W / 2, H * 0.45, 30, W / 2, H / 2, H * 0.7);
+  // Immediate procedural fallback (visible on frame 0 before WebP finishes decoding)
+  const bg = ctx.createRadialGradient(W / 2, H * 0.45, 38, W / 2, H / 2, H * 0.7);
   if (design === 'drum') {
     bg.addColorStop(0, '#8d1820');
     bg.addColorStop(0.55, '#5b0c12');
     bg.addColorStop(1, '#260508');
   } else if (design === 'phoenix') {
-    bg.addColorStop(0, '#1f4f42');
-    bg.addColorStop(0.55, '#12332a');
-    bg.addColorStop(1, '#081814');
+    bg.addColorStop(0, '#3a0c12');
+    bg.addColorStop(0.55, '#22060a');
+    bg.addColorStop(1, '#100305');
   } else {
-    bg.addColorStop(0, '#2a1f47');
-    bg.addColorStop(0.55, '#1a1230');
-    bg.addColorStop(1, '#0c0717');
+    bg.addColorStop(0, '#1d543e');
+    bg.addColorStop(0.55, '#123829');
+    bg.addColorStop(1, '#091f16');
   }
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Outer ivory/ink trim + gold double inner frame
   ctx.strokeStyle = '#140806';
-  ctx.lineWidth = 14;
-  roundRectPath(ctx, 10, 10, W - 20, H - 20, 34);
+  ctx.lineWidth = 16;
+  roundRectPath(ctx, 10, 10, W - 20, H - 20, 40);
   ctx.stroke();
 
   ctx.strokeStyle = '#e7c676';
-  ctx.lineWidth = 5;
-  roundRectPath(ctx, 28, 28, W - 56, H - 56, 22);
+  ctx.lineWidth = 6;
+  roundRectPath(ctx, 32, 32, W - 64, H - 64, 26);
   ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(231, 198, 118, 0.45)';
-  ctx.lineWidth = 2.5;
-  roundRectPath(ctx, 44, 44, W - 88, H - 88, 14);
-  ctx.stroke();
-
-  // Subtle geometric lattice
-  ctx.save();
-  ctx.strokeStyle = 'rgba(231, 198, 118, 0.12)';
-  ctx.lineWidth = 2;
-  for (let y = 76; y < H - 60; y += 44) {
-    for (let x = 76; x < W - 60; x += 44) {
-      ctx.beginPath();
-      ctx.moveTo(x, y - 14);
-      ctx.lineTo(x + 14, y);
-      ctx.lineTo(x, y + 14);
-      ctx.lineTo(x - 14, y);
-      ctx.closePath();
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-
-  // Center medallion motif
-  ctx.save();
-  ctx.translate(W / 2, H / 2);
-  ctx.strokeStyle = '#f2d892';
-  ctx.fillStyle = '#e7c676';
-
-  if (design === 'drum') {
-    // Trống Đồng Đông Sơn 12-ray sun star
-    ctx.lineWidth = 4;
-    for (const r of [140, 118, 86]) {
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    for (let i = 0; i < 24; i++) {
-      const a = (i * Math.PI) / 12;
-      const r = i % 2 === 0 ? 78 : 30;
-      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    ctx.closePath();
-    ctx.fill();
-  } else if (design === 'phoenix') {
-    // Stylized Phượng Hoàng golden crest
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 132, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 8; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI) / 4);
-      ctx.beginPath();
-      ctx.moveTo(0, -24);
-      ctx.quadraticCurveTo(46, -68, 0, -118);
-      ctx.quadraticCurveTo(-46, -68, 0, -24);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, 26, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    // Hoa Sen 8-petal lotus medallion
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(0, 0, 136, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 8; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI) / 4);
-      ctx.beginPath();
-      ctx.ellipse(0, -68, 28, 56, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(242, 216, 146, 0.28)';
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, 22, 0, Math.PI * 2);
-    ctx.fillStyle = '#f2d892';
-    ctx.fill();
-  }
-  ctx.restore();
 
   const tex = finalizeTexture(c);
   backCache.set(design, tex);
+
+  // Upgrade in-place with gilded WebP card-back artwork
+  loadImageAsset(`/assets/card/card-back-${design}.webp`, (img) => {
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H);
+    // Subtle dark outer trim keeps 3D card silhouettes crisp against the felt
+    ctx.strokeStyle = 'rgba(20, 8, 6, 0.75)';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, W - 10, H - 10);
+    tex.needsUpdate = true;
+  });
+
   return tex;
 }
 
-/** Matte olive-emerald salon felt with crisp white court lines & 3-card slots (The Poker Saint style). */
-export function getFeltTexture(): THREE.CanvasTexture {
-  if (feltCache) return feltCache;
-
-  const W = 1600;
-  const H = 1040;
-  const [c, ctx] = makeCanvas(W, H);
-
-  // Warm overhead-lit olive-emerald baize gradient
-  const grad = ctx.createRadialGradient(W * 0.5, H * 0.44, 80, W * 0.5, H * 0.5, W * 0.65);
-  grad.addColorStop(0, '#6a8d45');
-  grad.addColorStop(0.5, '#4b6b30');
-  grad.addColorStop(1, '#2b4319');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle woven baize grain
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
-  for (let i = 0; i < 2400; i++) {
-    const x = (i * 97) % W;
-    const y = (i * 53 + Math.floor(i / 40) * 13) % H;
-    ctx.fillRect(x, y, 2, 2);
-  }
-
+function drawFeltCourtMarkings(ctx: CanvasRenderingContext2D, W: number, H: number): void {
   // Crisp painted cream-white outer court border
   ctx.strokeStyle = 'rgba(248, 243, 228, 0.68)';
   ctx.lineWidth = 6;
@@ -303,7 +212,7 @@ export function getFeltTexture(): THREE.CanvasTexture {
   ctx.stroke();
 
   // Inner subtle gold accent line
-  ctx.strokeStyle = 'rgba(229, 194, 114, 0.34)';
+  ctx.strokeStyle = 'rgba(229, 194, 114, 0.36)';
   ctx.lineWidth = 2.5;
   roundRectPath(ctx, 82, 76, W - 164, H - 152, 18);
   ctx.stroke();
@@ -311,7 +220,7 @@ export function getFeltTexture(): THREE.CanvasTexture {
   // Center subtle medallion ring for the deck shoe
   ctx.save();
   ctx.translate(W / 2, H / 2);
-  ctx.strokeStyle = 'rgba(248, 243, 228, 0.26)';
+  ctx.strokeStyle = 'rgba(248, 243, 228, 0.28)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(0, 0, 148, 0, Math.PI * 2);
@@ -345,9 +254,50 @@ export function getFeltTexture(): THREE.CanvasTexture {
   drawThreeSlots(W / 2, 156, 0);
   drawThreeSlots(164, H / 2, Math.PI / 2);
   drawThreeSlots(W - 164, H / 2, Math.PI / 2);
+}
 
-  feltCache = finalizeTexture(c);
-  return feltCache;
+/** Matte olive-emerald salon felt with crisp white court lines & 3-card slots (The Poker Saint style). */
+export function getFeltTexture(): THREE.CanvasTexture {
+  if (feltCache) return feltCache;
+
+  const W = 1600;
+  const H = 1040;
+  const [c, ctx] = makeCanvas(W, H);
+
+  // Warm overhead-lit olive-emerald baize gradient (immediate frame-0 fallback)
+  const grad = ctx.createRadialGradient(W * 0.5, H * 0.44, 80, W * 0.5, H * 0.5, W * 0.65);
+  grad.addColorStop(0, '#6a8d45');
+  grad.addColorStop(0.5, '#4b6b30');
+  grad.addColorStop(1, '#2b4319');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  drawFeltCourtMarkings(ctx, W, H);
+
+  const tex = finalizeTexture(c);
+  feltCache = tex;
+
+  // Upgrade in-place with tiled seamless wool baize texture + overhead chandelier lighting
+  loadImageAsset('/assets/textures/felt-baize.webp', (img) => {
+    const pattern = ctx.createPattern(img, 'repeat');
+    if (pattern) {
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.drawImage(img, 0, 0, W, H);
+    }
+    // Warm overhead salon lamp pool + soft edge vignette
+    const spot = ctx.createRadialGradient(W * 0.5, H * 0.45, 110, W * 0.5, H * 0.5, W * 0.68);
+    spot.addColorStop(0, 'rgba(180, 215, 125, 0.2)');
+    spot.addColorStop(0.55, 'rgba(30, 50, 20, 0.06)');
+    spot.addColorStop(1, 'rgba(8, 16, 6, 0.42)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+
+    drawFeltCourtMarkings(ctx, W, H);
+    tex.needsUpdate = true;
+  });
+
+  return tex;
 }
 
 /** Repeating inlaid mahogany & ivory Greek-key meander rail texture. */
@@ -403,23 +353,41 @@ export function getGreekKeyRailTexture(repeatX = 14, repeatY = 1): THREE.CanvasT
 /** Rich dark mahogany wood grain texture for salon walls & floor planks. */
 export function getMahoganyWoodTexture(repeatX = 6, repeatY = 6): THREE.CanvasTexture {
   if (!woodCache) {
-    const S = 256;
+    const S = 512;
     const [c, ctx] = makeCanvas(S, S);
     ctx.fillStyle = '#2d100c';
     ctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < 64; i++) {
       ctx.fillStyle = i % 2 === 0 ? 'rgba(95, 36, 20, 0.24)' : 'rgba(14, 4, 4, 0.28)';
-      ctx.fillRect(0, (i * S) / 48, S, 3);
+      ctx.fillRect(0, (i * S) / 64, S, 4);
     }
     ctx.strokeStyle = 'rgba(12, 3, 3, 0.55)';
-    ctx.lineWidth = 3;
-    for (let y = 0; y < S; y += 64) {
+    ctx.lineWidth = 4;
+    for (let y = 0; y < S; y += 128) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(S, y);
       ctx.stroke();
     }
-    woodCache = finalizeTexture(c, [repeatX, repeatY]);
+    const baseTex = finalizeTexture(c, [repeatX, repeatY]);
+    woodCache = baseTex;
+
+    loadImageAsset('/assets/textures/mahogany-grain.webp', (img) => {
+      ctx.drawImage(img, 0, 0, S, S);
+      // Subtle horizontal plank joints matching 1930s salon woodwork
+      ctx.strokeStyle = 'rgba(10, 3, 2, 0.42)';
+      ctx.lineWidth = 3;
+      for (let y = 0; y < S; y += 128) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(S, y);
+        ctx.stroke();
+      }
+      baseTex.needsUpdate = true;
+      for (const cloned of woodRepeatCache.values()) {
+        cloned.needsUpdate = true;
+      }
+    });
   }
   const repeatKey = `${repeatX}x${repeatY}`;
   const cached = woodRepeatCache.get(repeatKey);

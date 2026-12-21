@@ -1,16 +1,32 @@
 /**
- * Zero-asset procedural Web Audio API synthesizer for Beikao.
- * - DynamicsCompressor master bus for punchy, clear loudness without clipping
- * - Multi-layered foley (paper slide + card snap, ceramic chip clinks, wooden slam)
- * - Pitch-escalation for card flips 1 → 2 → 3 (Balatro-inspired)
- * - Acoustic tension + sub-bass drop + 1930s brass chime on Cào 9 / Ba Tiên / jackpot
- * - Rich procedural 1930s Shanghai salon jazz lounge BGM (warm chords + walking bass + brushed swing)
+ * Hybrid audio engine for Beikao:
+ * - Streams real 1930s Shanghai Jazz BGM tracks (/audio/bgm-*.mp3) with smooth
+ *   crossfades across Home/Lobby (2-track lounge playlist), Table, and Party modes,
+ *   falling back automatically to the procedural Web Audio lounge loop if offline.
+ * - Plays decoded Flow Music stingers (/audio/stinger-*.mp3) for Ba Tiên, Win, and
+ *   Lose through the master DynamicsCompressor bus with automatic BGM ducking,
+ *   plus tactile procedural Web Audio foley (card slide/snap, ceramic chip clinks,
+ *   wooden table slam, pitch-escalating card flips).
  *
  * Safe in headless / jsdom / pre-interaction browsers: never throws.
  */
 import { usePrefs } from './prefs';
 
+export type BgmScene = 'menu' | 'table' | 'party';
+type StingerKey = 'baTien' | 'win' | 'lose';
+
 type AudioCtxCtor = typeof AudioContext;
+
+const MENU_BGM_URLS = ['/audio/bgm-menu-1.mp3', '/audio/bgm-menu-2.mp3'] as const;
+const SCENE_BGM_URL: Record<Exclude<BgmScene, 'menu'>, string> = {
+  table: '/audio/bgm-table.mp3',
+  party: '/audio/bgm-party.mp3',
+};
+const STINGER_URLS: Record<StingerKey, string> = {
+  baTien: '/audio/stinger-ba-tien.mp3',
+  win: '/audio/stinger-win.mp3',
+  lose: '/audio/stinger-lose.mp3',
+};
 
 let ctx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
@@ -19,10 +35,24 @@ let bgmGain: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let unlockBound = false;
 let bgmDucked = false;
+let bgmStingerDuck = false;
+let stingerDuckTimer: ReturnType<typeof setTimeout> | null = null;
 let bgmTimer: ReturnType<typeof setInterval> | null = null;
 let bgmStep = 0;
 let bgmRoomSource: AudioBufferSourceNode | null = null;
 let lastHoverAt = 0;
+
+// Real MP3 BGM streaming state
+let currentScene: BgmScene = 'menu';
+let menuTrackIdx = 0;
+let activeBgmUrl: string | null = null;
+let activeAudio: HTMLAudioElement | null = null;
+let bgmFadeRaf: number | null = null;
+let bgmFileFailed = false;
+
+// Decoded stinger AudioBuffer cache (lazy-loaded on unlock / first playback)
+const stingerBuffers = new Map<StingerKey, AudioBuffer>();
+const stingerLoading = new Set<StingerKey>();
 
 // 1930s Shanghai salon lounge progression: Cmaj7 – Am7 – Dm7 – G7 (with walking bass roots)
 const BGM_BARS: ReadonlyArray<{ bass: readonly number[]; chord: readonly number[] }> = [
@@ -85,7 +115,209 @@ function getSfxLevel(): number {
 
 function getBgmLevel(): number {
   const { bgmEnabled, bgmVolume } = usePrefs.getState();
-  return bgmEnabled && !bgmDucked ? bgmVolume * 0.92 : 0;
+  if (!bgmEnabled || bgmDucked) return 0;
+  return bgmVolume * (bgmStingerDuck ? 0.28 : 0.92);
+}
+
+function getTargetBgmUrl(): string {
+  if (currentScene === 'menu') {
+    return MENU_BGM_URLS[menuTrackIdx % MENU_BGM_URLS.length]!;
+  }
+  return SCENE_BGM_URL[currentScene];
+}
+
+function canUseHtmlAudio(): boolean {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined' || bgmFileFailed) return false;
+  if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) return false;
+  return true;
+}
+
+function cancelBgmFade(): void {
+  if (bgmFadeRaf !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(bgmFadeRaf);
+  }
+  bgmFadeRaf = null;
+}
+
+function fadeAudioElement(el: HTMLAudioElement, targetVol: number, durationMs: number, onDone?: () => void): void {
+  const clamped = Math.max(0, Math.min(1, targetVol));
+  if (typeof requestAnimationFrame !== 'function' || durationMs <= 0) {
+    el.volume = clamped;
+    onDone?.();
+    return;
+  }
+  const startVol = el.volume;
+  const startAt = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - startAt) / durationMs);
+    el.volume = Math.max(0, Math.min(1, startVol + (clamped - startVol) * t));
+    if (t < 1) {
+      bgmFadeRaf = requestAnimationFrame(step);
+    } else {
+      bgmFadeRaf = null;
+      onDone?.();
+    }
+  };
+  bgmFadeRaf = requestAnimationFrame(step);
+}
+
+function fadeOutAndDispose(el: HTMLAudioElement, durationMs = 450): void {
+  if (typeof requestAnimationFrame !== 'function' || el.paused) {
+    el.pause();
+    el.src = '';
+    return;
+  }
+  const startVol = el.volume;
+  const startAt = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - startAt) / durationMs);
+    el.volume = Math.max(0, startVol * (1 - t));
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      el.pause();
+      el.src = '';
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+function startOrCrossfadeBgmAudio(): void {
+  if (!canUseHtmlAudio()) return;
+  const targetUrl = getTargetBgmUrl();
+  const targetVol = getBgmLevel();
+
+  if (activeAudio && activeBgmUrl === targetUrl) {
+    activeAudio.loop = currentScene !== 'menu';
+    if (activeAudio.paused && targetVol > 0) {
+      activeAudio.volume = 0;
+      void Promise.resolve(activeAudio.play())
+        .then(() => {
+          if (activeAudio && activeBgmUrl === targetUrl) {
+            cancelBgmFade();
+            fadeAudioElement(activeAudio, getBgmLevel(), 420);
+          }
+        })
+        .catch(() => {
+          /* Autoplay blocked until next user gesture */
+        });
+    } else {
+      cancelBgmFade();
+      fadeAudioElement(activeAudio, targetVol, 220);
+    }
+    return;
+  }
+
+  // Crossfade to the new track
+  cancelBgmFade();
+  if (activeAudio) {
+    fadeOutAndDispose(activeAudio, 520);
+    activeAudio = null;
+    activeBgmUrl = null;
+  }
+
+  try {
+    const audio = new Audio(targetUrl);
+    audio.preload = 'auto';
+    audio.loop = currentScene !== 'menu';
+    audio.volume = 0;
+
+    audio.addEventListener('error', () => {
+      if (activeAudio === audio) {
+        activeAudio = null;
+        activeBgmUrl = null;
+      }
+      bgmFileFailed = true;
+      syncBgmState();
+    });
+
+    if (currentScene === 'menu') {
+      audio.addEventListener('ended', () => {
+        if (activeAudio !== audio || currentScene !== 'menu') return;
+        menuTrackIdx = (menuTrackIdx + 1) % MENU_BGM_URLS.length;
+        activeAudio = null;
+        activeBgmUrl = null;
+        syncBgmState();
+      });
+    }
+
+    activeAudio = audio;
+    activeBgmUrl = targetUrl;
+
+    void Promise.resolve(audio.play())
+      .then(() => {
+        if (activeAudio === audio) {
+          cancelBgmFade();
+          fadeAudioElement(audio, getBgmLevel(), 650);
+        }
+      })
+      .catch(() => {
+        /* Waiting for user interaction gesture; unlockAudio() will retry */
+      });
+  } catch {
+    bgmFileFailed = true;
+  }
+}
+
+function loadStinger(key: StingerKey): void {
+  if (stingerBuffers.has(key) || stingerLoading.has(key)) return;
+  if (typeof fetch !== 'function') return;
+  const c = ensureContext();
+  if (!c) return;
+  stingerLoading.add(key);
+  void fetch(STINGER_URLS[key])
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.arrayBuffer();
+    })
+    .then((buf) => c.decodeAudioData(buf))
+    .then((decoded) => {
+      stingerBuffers.set(key, decoded);
+    })
+    .catch(() => {
+      /* Fallback to procedural Web Audio stinger */
+    })
+    .finally(() => {
+      stingerLoading.delete(key);
+    });
+}
+
+function preloadStingers(): void {
+  loadStinger('baTien');
+  loadStinger('win');
+  loadStinger('lose');
+}
+
+function duckBgmTemporarily(ms: number): void {
+  bgmStingerDuck = true;
+  if (stingerDuckTimer) clearTimeout(stingerDuckTimer);
+  syncBgmState();
+  stingerDuckTimer = setTimeout(() => {
+    stingerDuckTimer = null;
+    bgmStingerDuck = false;
+    syncBgmState();
+  }, ms);
+}
+
+function playDecodedStinger(key: StingerKey, gainScale: number, duckMs: number): boolean {
+  const buf = stingerBuffers.get(key);
+  if (!buf || !ctx || !sfxGain) {
+    loadStinger(key);
+    return false;
+  }
+  try {
+    duckBgmTemporarily(duckMs);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = gainScale;
+    src.connect(g);
+    g.connect(sfxGain);
+    src.start(ctx.currentTime);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function canPlaySfx(): boolean {
@@ -229,6 +461,27 @@ export function syncBgmState(): void {
   const level = getBgmLevel();
   const shouldRun = usePrefs.getState().bgmEnabled && !bgmDucked;
 
+  if (canUseHtmlAudio()) {
+    // Keep procedural synth stopped whenever real MP3 streaming is active
+    stopBgmLoop();
+    if (shouldRun) {
+      startOrCrossfadeBgmAudio();
+    } else if (activeAudio) {
+      cancelBgmFade();
+      const target = activeAudio;
+      if (!usePrefs.getState().bgmEnabled) {
+        fadeAudioElement(target, 0, 260, () => {
+          if (!usePrefs.getState().bgmEnabled) target.pause();
+        });
+      } else {
+        // Temporarily ducked (e.g. YouTube top-up modal)
+        fadeAudioElement(target, 0, 200);
+      }
+    }
+    return;
+  }
+
+  // Procedural Web Audio fallback (headless / offline / missing MP3s)
   if (!ctx || !bgmGain) {
     if (shouldRun) unlockAudio();
     return;
@@ -267,6 +520,13 @@ export function syncBgmState(): void {
   }
 }
 
+/** Switch active BGM scene ('menu' | 'table' | 'party') with smooth crossfade. */
+export function setBgmScene(scene: BgmScene): void {
+  if (currentScene === scene) return;
+  currentScene = scene;
+  syncBgmState();
+}
+
 export function syncAudioPrefs(): void {
   if (ctx && sfxGain) {
     const now = ctx.currentTime;
@@ -282,13 +542,14 @@ export function setBgmDucked(ducked: boolean): void {
   syncBgmState();
 }
 
-/** Bind one-time user gesture unlock so Chrome/Safari allow Web Audio playback. */
+/** Bind one-time user gesture unlock so Chrome/Safari allow Web Audio & BGM playback. */
 export function unlockAudio(): void {
   if (typeof window === 'undefined' || unlockBound) return;
   unlockBound = true;
 
   const activate = () => {
     const c = ensureContext();
+    preloadStingers();
     if (c && c.state === 'suspended') {
       void c.resume().then(() => syncAudioPrefs()).catch(() => {});
     } else {
@@ -407,6 +668,7 @@ export function playTimerTick(urgent = false): void {
 export function playWin(): void {
   try {
     if (!canPlaySfx() || !ctx || !sfxGain) return;
+    if (playDecodedStinger('win', 0.88, 2500)) return;
     const now = ctx.currentTime;
     const notes = [523.25, 659.25, 783.99]; // C5 E5 G5
     notes.forEach((f, i) => {
@@ -422,6 +684,7 @@ export function playWin(): void {
 export function playLose(): void {
   try {
     if (!canPlaySfx() || !ctx || !sfxGain) return;
+    if (playDecodedStinger('lose', 0.85, 2500)) return;
     const now = ctx.currentTime;
     playTone(ctx, sfxGain, now, 0.26, 164.81, 155, 0.21, 'triangle', 0.014);
     playTone(ctx, sfxGain, now + 0.14, 0.42, 130.81, 118, 0.22, 'triangle', 0.016);
@@ -433,6 +696,7 @@ export function playLose(): void {
 export function playCaoJackpot(): void {
   try {
     if (!canPlaySfx() || !ctx || !sfxGain) return;
+    if (playDecodedStinger('baTien', 0.96, 3600)) return;
     const now = ctx.currentTime;
 
     // Acoustic tension: dip BGM briefly before the drop

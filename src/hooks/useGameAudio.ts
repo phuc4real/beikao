@@ -58,10 +58,10 @@ export function useGameAudio(
 
   useEffect(() => clearScheduled, []);
 
-  // Switch BGM dynamically between Lobby lounge, standard Table groove, and Party Swing
+  // Switch BGM dynamically between quiet room Lobby, standard Table groove, and Party Swing
   useEffect(() => {
     if (room.status === 'LOBBY') {
-      setBgmScene('menu');
+      setBgmScene('lobby');
     } else if (room.config.partyMode) {
       setBgmScene('party');
     } else {

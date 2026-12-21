@@ -57,6 +57,7 @@ describe('sound & audio prefs', () => {
     expect(() => {
       unlockAudio();
       setBgmScene('menu');
+      setBgmScene('lobby');
       setBgmScene('table');
       setBgmScene('party');
       setBgmScene('menu');

@@ -12,15 +12,22 @@
  */
 import { usePrefs } from './prefs';
 
-export type BgmScene = 'menu' | 'table' | 'party';
+export type BgmScene = 'menu' | 'lobby' | 'table' | 'party';
 type StingerKey = 'baTien' | 'win' | 'lose';
 
 type AudioCtxCtor = typeof AudioContext;
 
 const MENU_BGM_URLS = ['/audio/bgm-menu-1.mp3', '/audio/bgm-menu-2.mp3'] as const;
-const SCENE_BGM_URL: Record<Exclude<BgmScene, 'menu'>, string> = {
+const SCENE_BGM_URL: Record<'table' | 'party', string> = {
   table: '/audio/bgm-table.mp3',
   party: '/audio/bgm-party.mp3',
+};
+/** Keep BGM full on the Home showcase and politely softer inside a room (under SFX & stingers). */
+const SCENE_BGM_GAIN: Record<BgmScene, number> = {
+  menu: 0.92,
+  lobby: 0.42,
+  table: 0.4,
+  party: 0.42,
 };
 const STINGER_URLS: Record<StingerKey, string> = {
   baTien: '/audio/stinger-ba-tien.mp3',
@@ -113,17 +120,22 @@ function getSfxLevel(): number {
   return sfxEnabled ? sfxVolume * 1.15 : 0;
 }
 
+function isMenuPlaylistScene(scene: BgmScene): boolean {
+  return scene === 'menu' || scene === 'lobby';
+}
+
 function getBgmLevel(): number {
   const { bgmEnabled, bgmVolume } = usePrefs.getState();
   if (!bgmEnabled || bgmDucked) return 0;
-  return bgmVolume * (bgmStingerDuck ? 0.28 : 0.92);
+  const base = bgmVolume * SCENE_BGM_GAIN[currentScene];
+  return bgmStingerDuck ? base * 0.25 : base;
 }
 
 function getTargetBgmUrl(): string {
-  if (currentScene === 'menu') {
+  if (isMenuPlaylistScene(currentScene)) {
     return MENU_BGM_URLS[menuTrackIdx % MENU_BGM_URLS.length]!;
   }
-  return SCENE_BGM_URL[currentScene];
+  return SCENE_BGM_URL[currentScene as 'table' | 'party'];
 }
 
 function canUseHtmlAudio(): boolean {
@@ -195,7 +207,7 @@ function startOrCrossfadeBgmAudio(): void {
   const targetVol = getBgmLevel();
 
   if (activeAudio && activeBgmUrl === targetUrl) {
-    activeAudio.loop = currentScene !== 'menu';
+    activeAudio.loop = !isMenuPlaylistScene(currentScene);
     if (activeAudio.paused && targetVol > 0) {
       activeAudio.volume = Math.min(targetVol, 0.08);
       void Promise.resolve(activeAudio.play())
@@ -210,7 +222,7 @@ function startOrCrossfadeBgmAudio(): void {
         });
     } else {
       cancelBgmFade();
-      fadeAudioElement(activeAudio, targetVol, 220);
+      fadeAudioElement(activeAudio, targetVol, 420);
     }
     return;
   }
@@ -227,7 +239,7 @@ function startOrCrossfadeBgmAudio(): void {
   try {
     const audio = new Audio(targetUrl);
     audio.preload = 'auto';
-    audio.loop = currentScene !== 'menu';
+    audio.loop = !isMenuPlaylistScene(currentScene);
     audio.volume = Math.min(targetVol, 0.08);
 
     audio.addEventListener('error', () => {
@@ -239,9 +251,9 @@ function startOrCrossfadeBgmAudio(): void {
       syncBgmState();
     });
 
-    if (currentScene === 'menu') {
+    if (isMenuPlaylistScene(currentScene)) {
       audio.addEventListener('ended', () => {
-        if (activeAudio !== audio || currentScene !== 'menu') return;
+        if (activeAudio !== audio || !isMenuPlaylistScene(currentScene)) return;
         menuTrackIdx = (menuTrackIdx + 1) % MENU_BGM_URLS.length;
         activeAudio = null;
         activeBgmUrl = null;

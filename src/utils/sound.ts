@@ -162,9 +162,17 @@ function fadeAudioElement(el: HTMLAudioElement, targetVol: number, durationMs: n
 }
 
 function fadeOutAndDispose(el: HTMLAudioElement, durationMs = 450): void {
-  if (typeof requestAnimationFrame !== 'function' || el.paused) {
+  const dispose = () => {
     el.pause();
-    el.src = '';
+    el.removeAttribute('src');
+    try {
+      el.load();
+    } catch {
+      /* ignore */
+    }
+  };
+  if (typeof requestAnimationFrame !== 'function' || el.paused) {
+    dispose();
     return;
   }
   const startVol = el.volume;
@@ -175,8 +183,7 @@ function fadeOutAndDispose(el: HTMLAudioElement, durationMs = 450): void {
     if (t < 1) {
       requestAnimationFrame(step);
     } else {
-      el.pause();
-      el.src = '';
+      dispose();
     }
   };
   requestAnimationFrame(step);
@@ -190,12 +197,12 @@ function startOrCrossfadeBgmAudio(): void {
   if (activeAudio && activeBgmUrl === targetUrl) {
     activeAudio.loop = currentScene !== 'menu';
     if (activeAudio.paused && targetVol > 0) {
-      activeAudio.volume = 0;
+      activeAudio.volume = Math.min(targetVol, 0.08);
       void Promise.resolve(activeAudio.play())
         .then(() => {
           if (activeAudio && activeBgmUrl === targetUrl) {
             cancelBgmFade();
-            fadeAudioElement(activeAudio, getBgmLevel(), 420);
+            fadeAudioElement(activeAudio, getBgmLevel(), 380);
           }
         })
         .catch(() => {
@@ -211,22 +218,23 @@ function startOrCrossfadeBgmAudio(): void {
   // Crossfade to the new track
   cancelBgmFade();
   if (activeAudio) {
-    fadeOutAndDispose(activeAudio, 520);
+    const prev = activeAudio;
     activeAudio = null;
     activeBgmUrl = null;
+    fadeOutAndDispose(prev, 520);
   }
 
   try {
     const audio = new Audio(targetUrl);
     audio.preload = 'auto';
     audio.loop = currentScene !== 'menu';
-    audio.volume = 0;
+    audio.volume = Math.min(targetVol, 0.08);
 
     audio.addEventListener('error', () => {
-      if (activeAudio === audio) {
-        activeAudio = null;
-        activeBgmUrl = null;
-      }
+      // Ignore errors from disposed/replaced audio elements
+      if (activeAudio !== audio) return;
+      activeAudio = null;
+      activeBgmUrl = null;
       bgmFileFailed = true;
       syncBgmState();
     });
@@ -248,7 +256,7 @@ function startOrCrossfadeBgmAudio(): void {
       .then(() => {
         if (activeAudio === audio) {
           cancelBgmFade();
-          fadeAudioElement(audio, getBgmLevel(), 650);
+          fadeAudioElement(audio, getBgmLevel(), 550);
         }
       })
       .catch(() => {
@@ -542,23 +550,28 @@ export function setBgmDucked(ducked: boolean): void {
   syncBgmState();
 }
 
-/** Bind one-time user gesture unlock so Chrome/Safari allow Web Audio & BGM playback. */
+/** Bind user-gesture unlock so Chrome/Safari allow Web Audio & BGM playback on first interaction. */
 export function unlockAudio(): void {
   if (typeof window === 'undefined' || unlockBound) return;
   unlockBound = true;
 
   const activate = () => {
+    const needsCtx = !ctx || ctx.state !== 'running';
+    const wantsBgm = usePrefs.getState().bgmEnabled && !bgmDucked;
+    const needsBgm = wantsBgm && canUseHtmlAudio() && (!activeAudio || activeAudio.paused);
+    if (!needsCtx && !needsBgm) return;
+
     const c = ensureContext();
     preloadStingers();
     if (c && c.state === 'suspended') {
       void c.resume().then(() => syncAudioPrefs()).catch(() => {});
-    } else {
-      syncAudioPrefs();
     }
+    syncAudioPrefs();
   };
 
-  window.addEventListener('pointerdown', activate, { once: true, passive: true });
-  window.addEventListener('keydown', activate, { once: true, passive: true });
+  window.addEventListener('pointerdown', activate, { passive: true });
+  window.addEventListener('click', activate, { passive: true });
+  window.addEventListener('keydown', activate, { passive: true });
 }
 
 usePrefs.subscribe(() => {

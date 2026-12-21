@@ -46,7 +46,7 @@ const DEFAULTS: PersistedPrefs = {
   table3d: true,
   sfxEnabled: true,
   sfxVolume: 0.85,
-  bgmEnabled: false,
+  bgmEnabled: true,
   bgmVolume: 0.68,
   autoReady: false,
 };
@@ -56,16 +56,21 @@ function load(): PersistedPrefs {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw) as Partial<Record<string, unknown>>;
-      return {
+      // One-time upgrade: users who saved prefs before the real 1930s Flow Music BGM
+      // existed had bgmEnabled=false by default; enable once so they hear the new soundtrack.
+      const hasBgmV2 = p.bgmV2 === true;
+      const loaded: PersistedPrefs = {
         cardBack: CARD_BACKS.includes(p.cardBack as CardBackDesign) ? (p.cardBack as CardBackDesign) : DEFAULTS.cardBack,
         chipStyle: CHIP_STYLES.includes(p.chipStyle as ChipStyle) ? (p.chipStyle as ChipStyle) : DEFAULTS.chipStyle,
         table3d: typeof p.table3d === 'boolean' ? p.table3d : DEFAULTS.table3d,
         sfxEnabled: typeof p.sfxEnabled === 'boolean' ? p.sfxEnabled : DEFAULTS.sfxEnabled,
         sfxVolume: clampVolume(p.sfxVolume, DEFAULTS.sfxVolume),
-        bgmEnabled: typeof p.bgmEnabled === 'boolean' ? p.bgmEnabled : DEFAULTS.bgmEnabled,
+        bgmEnabled: hasBgmV2 && typeof p.bgmEnabled === 'boolean' ? p.bgmEnabled : DEFAULTS.bgmEnabled,
         bgmVolume: clampVolume(p.bgmVolume, DEFAULTS.bgmVolume),
         autoReady: typeof p.autoReady === 'boolean' ? p.autoReady : DEFAULTS.autoReady,
       };
+      if (!hasBgmV2) persist(loaded);
+      return loaded;
     }
   } catch {
     /* storage unavailable / corrupt — fall through to defaults */
@@ -86,6 +91,7 @@ function persist(s: PersistedPrefs): void {
         bgmEnabled: s.bgmEnabled,
         bgmVolume: s.bgmVolume,
         autoReady: s.autoReady,
+        bgmV2: true,
       }),
     );
   } catch {

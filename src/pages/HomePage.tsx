@@ -62,6 +62,7 @@ export function HomePage() {
   const sfxEnabled = usePrefs((s) => s.sfxEnabled);
   const setSfxEnabled = usePrefs((s) => s.setSfxEnabled);
   const bgmEnabled = usePrefs((s) => s.bgmEnabled);
+  const setBgmEnabled = usePrefs((s) => s.setBgmEnabled);
   const reducedMotion = usePrefersReducedMotion();
   const [webglFailed, setWebglFailed] = useState(false);
 
@@ -155,13 +156,27 @@ export function HomePage() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              className="pill flex h-10 w-10 items-center justify-center rounded-[3px] text-gold-light transition hover:border-gold-light"
+              className={`pill flex h-10 w-10 items-center justify-center rounded-[3px] transition hover:border-gold-light ${
+                bgmEnabled ? 'text-gold-light' : 'text-pearl/40'
+              }`}
+              onClick={() => setBgmEnabled(!bgmEnabled)}
+              title={bgmEnabled ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+              aria-label={bgmEnabled ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+              aria-pressed={bgmEnabled}
+            >
+              <IconVolumeMusic size={17} />
+            </button>
+            <button
+              type="button"
+              className={`pill flex h-10 w-10 items-center justify-center rounded-[3px] transition hover:border-gold-light ${
+                sfxEnabled ? 'text-gold-light' : 'text-pearl/40'
+              }`}
               onClick={() => setSfxEnabled(!sfxEnabled)}
-              title={sfxEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-              aria-label={sfxEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+              title={sfxEnabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
+              aria-label={sfxEnabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
               aria-pressed={!sfxEnabled}
             >
-              {sfxEnabled ? bgmEnabled ? <IconVolumeMusic size={17} /> : <IconVolumeOn size={17} /> : <IconVolumeOff size={17} />}
+              {sfxEnabled ? <IconVolumeOn size={17} /> : <IconVolumeOff size={17} />}
             </button>
             <button
               type="button"

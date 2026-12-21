@@ -141,6 +141,7 @@ export function GameTable() {
   const sfxEnabled = usePrefs((s) => s.sfxEnabled);
   const setSfxEnabled = usePrefs((s) => s.setSfxEnabled);
   const bgmEnabled = usePrefs((s) => s.bgmEnabled);
+  const setBgmEnabled = usePrefs((s) => s.setBgmEnabled);
   const autoReady = usePrefs((s) => s.autoReady);
   const readyPending = useGame((s) => s.pending.ready);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -455,13 +456,26 @@ export function GameTable() {
           </button>
         )}
         <button
-          className="pill pointer-events-auto inline-flex items-center justify-center rounded-[3px] px-2.5 py-1 text-gold-light transition hover:border-gold-light"
+          className={`pill pointer-events-auto inline-flex items-center justify-center rounded-[3px] px-2.5 py-1 transition hover:border-gold-light ${
+            bgmEnabled ? 'text-gold-light' : 'text-pearl/40'
+          }`}
+          onClick={() => setBgmEnabled(!bgmEnabled)}
+          title={bgmEnabled ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+          aria-label={bgmEnabled ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+          aria-pressed={bgmEnabled}
+        >
+          <IconVolumeMusic size={15} />
+        </button>
+        <button
+          className={`pill pointer-events-auto inline-flex items-center justify-center rounded-[3px] px-2.5 py-1 transition hover:border-gold-light ${
+            sfxEnabled ? 'text-gold-light' : 'text-pearl/40'
+          }`}
           onClick={() => setSfxEnabled(!sfxEnabled)}
           title={sfxEnabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
           aria-label={sfxEnabled ? 'Tắt hiệu ứng âm thanh' : 'Bật hiệu ứng âm thanh'}
           aria-pressed={!sfxEnabled}
         >
-          {sfxEnabled ? bgmEnabled ? <IconVolumeMusic size={15} /> : <IconVolumeOn size={15} /> : <IconVolumeOff size={15} />}
+          {sfxEnabled ? <IconVolumeOn size={15} /> : <IconVolumeOff size={15} />}
         </button>
         <LatencyBadge status={connStatus} latencyMs={latencyMs} />
         {!webglFailed && (

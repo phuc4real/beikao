@@ -3,26 +3,70 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { SalonDrama } from '@/components/Stage';
 import { getMahoganyWoodTexture } from './textures';
+import { getCachedMaterial, getCharacterGeometries } from './characterAssets';
 
-// Shared geometries for spectators so background crowd stays cheap on GPU
-const SPEC_GOWN_LEG_GEO = new THREE.CylinderGeometry(0.16, 0.26, 1.12, 10);
-const SPEC_PANT_LEG_GEO = new THREE.CylinderGeometry(0.17, 0.15, 1.12, 10);
-const SPEC_GOWN_TORSO_GEO = new THREE.BoxGeometry(0.34, 0.52, 0.22);
-const SPEC_SUIT_TORSO_GEO = new THREE.BoxGeometry(0.44, 0.52, 0.22);
-const SPEC_SHIRT_GEO = new THREE.BoxGeometry(0.12, 0.34, 0.012);
-const SPEC_BOW_GEO = new THREE.BoxGeometry(0.1, 0.04, 0.02);
-const SPEC_HEAD_GEO = new THREE.SphereGeometry(0.145, 12, 12);
-const SPEC_HAIR_GEO = new THREE.SphereGeometry(0.148, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58);
+// Shared module-scope geometries & materials so static salon props incur zero churn
+const PILASTER_GEO = new THREE.BoxGeometry(0.32, 5.8, 0.16);
+const PILASTER_TRIM_GEO = new THREE.BoxGeometry(0.04, 5.5, 0.02);
+const SCONCE_GLOW_GEO = new THREE.BoxGeometry(0.16, 0.44, 0.1);
+const SCONCE_CAP_GEO = new THREE.BoxGeometry(0.24, 0.06, 0.14);
+const STANCHION_BASE_GEO = new THREE.CylinderGeometry(0.14, 0.16, 0.06, 10);
+const STANCHION_POST_GEO = new THREE.CylinderGeometry(0.028, 0.032, 0.94, 8);
+const STANCHION_FINIAL_GEO = new THREE.SphereGeometry(0.062, 10, 8);
+const PALM_POT_GEO = new THREE.CylinderGeometry(0.34, 0.24, 0.64, 10);
+const PALM_RIM_GEO = new THREE.CylinderGeometry(0.37, 0.35, 0.07, 10);
+const PALM_TRUNK_GEO = new THREE.CylinderGeometry(0.06, 0.1, 1.7, 6);
+const PALM_FROND_GEO = new THREE.BoxGeometry(1.35, 0.03, 0.26);
+
+const PILASTER_MAT = new THREE.MeshStandardMaterial({ color: '#30100c', roughness: 0.6 });
+const BRASS_MAT = new THREE.MeshStandardMaterial({ color: '#d4ab55', roughness: 0.3, metalness: 0.78 });
+const BRASS_DARK_MAT = new THREE.MeshStandardMaterial({ color: '#b88c36', roughness: 0.3, metalness: 0.8 });
+const SCONCE_GLOW_MAT = new THREE.MeshBasicMaterial({ color: '#fff3c4' });
+const ROPE_MAT = new THREE.MeshStandardMaterial({ color: '#87131e', roughness: 0.78 });
+const MULLION_MAT = new THREE.MeshStandardMaterial({ color: '#2a0c0a', roughness: 0.7 });
+const CARPET_MAT = new THREE.MeshStandardMaterial({ color: '#4f0d14', roughness: 0.92 });
+const PALM_POT_MAT = new THREE.MeshStandardMaterial({ color: '#2a110d', roughness: 0.65 });
+const PALM_TRUNK_MAT = new THREE.MeshStandardMaterial({ color: '#3c2618', roughness: 0.9 });
+const PALM_FROND_MAT = new THREE.MeshStandardMaterial({ color: '#182a13', roughness: 0.85 });
+
+const SPEC_SHIRT_MAT = new THREE.MeshStandardMaterial({ color: '#f3ede0', roughness: 0.52 });
+const SPEC_BOW_MAT = new THREE.MeshStandardMaterial({ color: '#140c0d', roughness: 0.45 });
+const SPEC_SKIN_MAT = new THREE.MeshStandardMaterial({ color: '#cfa17f', roughness: 0.58 });
+const SPEC_HAIR_DARK_MAT = new THREE.MeshStandardMaterial({ color: '#1a1311', roughness: 0.36, metalness: 0.12 });
+const SPEC_HAIR_WARM_MAT = new THREE.MeshStandardMaterial({ color: '#3b2416', roughness: 0.42, metalness: 0.1 });
+const SPEC_HAT_MAT = new THREE.MeshStandardMaterial({ color: '#1d191b', roughness: 0.78 });
+const SPEC_GOLD_MAT = new THREE.MeshStandardMaterial({ color: '#e8c46a', metalness: 0.82, roughness: 0.25 });
+
+interface SpectatorSpec {
+  x: number;
+  z: number;
+  yaw: number;
+  suit: string;
+  gown: boolean;
+  hat: boolean;
+  h: number;
+}
+
+// 4 well-framed VIP spectators flanking the rear sunburst window (lightweight for office laptops)
+const SPECTATORS: readonly SpectatorSpec[] = [
+  { x: -3.25, z: -4.15, yaw: 0.52, suit: '#191618', gown: false, hat: true, h: 1.03 },
+  { x: -1.45, z: -4.42, yaw: 0.18, suit: '#dfd6c5', gown: true, hat: false, h: 0.98 },
+  { x: 1.45, z: -4.42, yaw: -0.18, suit: '#75151d', gown: true, hat: false, h: 0.97 },
+  { x: 3.25, z: -4.15, yaw: -0.52, suit: '#d8ceb9', gown: false, hat: false, h: 1.03 },
+];
+
+const PILASTER_XS = [-5.2, -3.4, -1.9, 1.9, 3.4, 5.2] as const;
+const SCONCE_XS = [-4.3, -2.65, 2.65, 4.3] as const;
+const MULLION_DEGS = [-70, -45, -20, 0, 20, 45, 70] as const;
 
 /**
- * 1930s Art Deco Grand Gambling Salon in real 3D (inspired by *The Poker Saint*):
+ * 1930s Art Deco Grand Gambling Salon in real 3D:
  * - Mahogany wood-paneled hall & plank floor with crimson VIP carpet
  * - Glowing arched sunburst fanlight window on the rear wall + warm sconces
  * - Potted tropical palms in the rear corners
  * - Brass stanchions connected by draped crimson velvet ropes
- * - Stylized 1930s formalwear spectator crowd standing behind the velvet ropes
- * - Dramatic 3D reveal VFX: golden vertical light beams (Cào 9 / Win) or
- *   crimson-and-ink cinema speed-lines (Ba Tiên)
+ * - 4 lightweight merged 1930s formalwear spectators animated in one useFrame
+ * - Dramatic 3D reveal VFX: golden vertical light beams or crimson speed-lines
  */
 export function SalonRoom3D({ drama }: { drama: SalonDrama }) {
   const floorTex = useMemo(() => getMahoganyWoodTexture(8, 8), []);
@@ -49,7 +93,7 @@ export function SalonRoom3D({ drama }: { drama: SalonDrama }) {
         new THREE.Vector3((x1 + x2) / 2, -0.42, (z1 + z2) / 2),
         new THREE.Vector3(x2, -0.2, z2),
       ]);
-      segs.push(new THREE.TubeGeometry(curve, 14, 0.032, 8, false));
+      segs.push(new THREE.TubeGeometry(curve, 10, 0.032, 6, false));
     }
     return { posts, segs };
   }, []);
@@ -60,39 +104,20 @@ export function SalonRoom3D({ drama }: { drama: SalonDrama }) {
     };
   }, [ropeSegments]);
 
-  // Spectator ring standing behind the VIP velvet ropes
-  const spectators = useMemo(
-    () => [
-      { x: -4.9, z: -0.7, yaw: 1.35, suit: '#151214', gown: false, h: 1.02 },
-      { x: -4.75, z: -2.2, yaw: 1.05, suit: '#dcd3c0', gown: false, h: 1.05 },
-      { x: -3.5, z: -4.15, yaw: 0.58, suit: '#6e141c', gown: true, h: 0.96 },
-      { x: -2.35, z: -4.35, yaw: 0.32, suit: '#191618', gown: false, h: 1.04 },
-      { x: -1.15, z: -4.45, yaw: 0.14, suit: '#dfd6c5', gown: true, h: 0.98 },
-      { x: 1.15, z: -4.45, yaw: -0.14, suit: '#161315', gown: false, h: 1.03 },
-      { x: 2.35, z: -4.35, yaw: -0.32, suit: '#75151d', gown: true, h: 0.97 },
-      { x: 3.5, z: -4.15, yaw: -0.58, suit: '#d8ceb9', gown: false, h: 1.04 },
-      { x: 4.75, z: -2.2, yaw: -1.05, suit: '#171416', gown: false, h: 1.0 },
-      { x: 4.9, z: -0.7, yaw: -1.35, suit: '#2c1116', gown: true, h: 0.96 },
-    ],
-    [],
-  );
-
   return (
     <group>
       {/* Mahogany plank floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.15, -0.4]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.15, -0.4]}>
         <planeGeometry args={[16, 14]} />
         <meshStandardMaterial map={floorTex} roughness={0.62} metalness={0.08} />
       </mesh>
 
       {/* Crimson VIP carpet beneath the table */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.142, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.142, 0]} material={CARPET_MAT}>
         <planeGeometry args={[6.6, 5.2]} />
-        <meshStandardMaterial color="#4f0d14" roughness={0.92} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.14, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.14, 0]} material={BRASS_MAT}>
         <ringGeometry args={[3.1, 3.22, 4]} />
-        <meshStandardMaterial color="#c99f49" roughness={0.45} metalness={0.5} />
       </mesh>
 
       {/* Rear & side mahogany paneled walls */}
@@ -110,94 +135,59 @@ export function SalonRoom3D({ drama }: { drama: SalonDrama }) {
       </mesh>
 
       {/* Art Deco vertical wood pilasters with brass trim on rear wall */}
-      {[-5.2, -3.4, -1.9, 1.9, 3.4, 5.2].map((x) => (
+      {PILASTER_XS.map((x) => (
         <group key={x} position={[x, 1.6, -5.68]}>
-          <mesh>
-            <boxGeometry args={[0.32, 5.8, 0.16]} />
-            <meshStandardMaterial color="#30100c" roughness={0.6} />
-          </mesh>
-          <mesh position={[0, 0, 0.085]}>
-            <boxGeometry args={[0.04, 5.5, 0.02]} />
-            <meshStandardMaterial color="#d4ab55" roughness={0.35} metalness={0.7} />
-          </mesh>
+          <mesh geometry={PILASTER_GEO} material={PILASTER_MAT} dispose={null} />
+          <mesh geometry={PILASTER_TRIM_GEO} material={BRASS_MAT} position={[0, 0, 0.085]} dispose={null} />
         </group>
       ))}
 
-      {/* Glowing Arched Art Deco Sunburst Fanlight Window (signature Poker Saint centerpiece) */}
+      {/* Glowing Arched Art Deco Sunburst Fanlight Window */}
       <group position={[0, 1.45, -5.68]}>
         <mesh>
-          <circleGeometry args={[1.65, 32, 0, Math.PI]} />
+          <circleGeometry args={[1.65, 24, 0, Math.PI]} />
           <meshBasicMaterial color="#ffefc0" transparent opacity={0.82} />
         </mesh>
-        {/* Outer gold arch frame */}
-        <mesh position={[0, 0, 0.02]}>
-          <ringGeometry args={[1.58, 1.72, 32, 1, 0, Math.PI]} />
-          <meshStandardMaterial color="#d9b25e" roughness={0.35} metalness={0.65} />
+        <mesh position={[0, 0, 0.02]} material={BRASS_MAT}>
+          <ringGeometry args={[1.58, 1.72, 24, 1, 0, Math.PI]} />
         </mesh>
-        {/* Sunburst dark mullions */}
-        {[-70, -45, -20, 0, 20, 45, 70].map((deg) => (
-          <mesh key={deg} position={[0, 0, 0.03]} rotation={[0, 0, (deg * Math.PI) / 180]}>
+        {MULLION_DEGS.map((deg) => (
+          <mesh key={deg} position={[0, 0, 0.03]} rotation={[0, 0, (deg * Math.PI) / 180]} material={MULLION_MAT}>
             <boxGeometry args={[0.045, 1.66, 0.03]} />
-            <meshStandardMaterial color="#2a0c0a" roughness={0.7} />
           </mesh>
         ))}
-        {/* Horizontal sill */}
-        <mesh position={[0, -0.02, 0.04]}>
+        <mesh position={[0, -0.02, 0.04]} material={BRASS_MAT}>
           <boxGeometry args={[3.5, 0.1, 0.12]} />
-          <meshStandardMaterial color="#c99f49" roughness={0.35} metalness={0.65} />
         </mesh>
       </group>
 
       {/* Warm Art Deco wall sconces */}
-      {[-4.3, -2.65, 2.65, 4.3].map((x) => (
+      {SCONCE_XS.map((x) => (
         <group key={x} position={[x, 1.9, -5.62]}>
-          <mesh>
-            <boxGeometry args={[0.16, 0.44, 0.1]} />
-            <meshBasicMaterial color="#fff3c4" />
-          </mesh>
-          <mesh position={[0, 0.24, 0.01]}>
-            <boxGeometry args={[0.24, 0.06, 0.14]} />
-            <meshStandardMaterial color="#d9b25e" metalness={0.75} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, -0.24, 0.01]}>
-            <boxGeometry args={[0.24, 0.06, 0.14]} />
-            <meshStandardMaterial color="#d9b25e" metalness={0.75} roughness={0.3} />
-          </mesh>
+          <mesh geometry={SCONCE_GLOW_GEO} material={SCONCE_GLOW_MAT} dispose={null} />
+          <mesh geometry={SCONCE_CAP_GEO} material={BRASS_MAT} position={[0, 0.24, 0.01]} dispose={null} />
+          <mesh geometry={SCONCE_CAP_GEO} material={BRASS_MAT} position={[0, -0.24, 0.01]} dispose={null} />
         </group>
       ))}
 
       {/* Potted Tropical Palms in rear left & right corners */}
-      {[-5.3, 5.3].map((x) => (
-        <PalmTree3D key={x} position={[x, -1.15, -4.7]} />
-      ))}
+      <PalmTree3D position={[-5.3, -1.15, -4.7]} />
+      <PalmTree3D position={[5.3, -1.15, -4.7]} />
 
       {/* VIP Brass Stanchions + Crimson Velvet Ropes */}
       {ropeSegments.posts.map(([x, z], idx) => (
         <group key={idx} position={[x, -1.15, z]}>
-          <mesh position={[0, 0.03, 0]}>
-            <cylinderGeometry args={[0.14, 0.16, 0.06, 14]} />
-            <meshStandardMaterial color="#b88c36" metalness={0.82} roughness={0.28} />
-          </mesh>
-          <mesh position={[0, 0.5, 0]}>
-            <cylinderGeometry args={[0.028, 0.032, 0.94, 10]} />
-            <meshStandardMaterial color="#e0b960" metalness={0.85} roughness={0.25} />
-          </mesh>
-          <mesh position={[0, 1.0, 0]}>
-            <sphereGeometry args={[0.062, 12, 12]} />
-            <meshStandardMaterial color="#f0cf7b" metalness={0.88} roughness={0.22} />
-          </mesh>
+          <mesh geometry={STANCHION_BASE_GEO} material={BRASS_DARK_MAT} position={[0, 0.03, 0]} dispose={null} />
+          <mesh geometry={STANCHION_POST_GEO} material={BRASS_MAT} position={[0, 0.5, 0]} dispose={null} />
+          <mesh geometry={STANCHION_FINIAL_GEO} material={BRASS_MAT} position={[0, 1.0, 0]} dispose={null} />
         </group>
       ))}
       {ropeSegments.segs.map((geo, idx) => (
-        <mesh key={idx} geometry={geo}>
-          <meshStandardMaterial color="#87131e" roughness={0.78} />
-        </mesh>
+        <mesh key={idx} geometry={geo} material={ROPE_MAT} dispose={null} />
       ))}
 
-      {/* 1930s Formalwear Spectators behind the ropes */}
-      {spectators.map((sp, i) => (
-        <SpectatorFigure3D key={i} {...sp} phaseOffset={i * 0.7} />
-      ))}
+      {/* Lightweight 1930s VIP Spectators behind the ropes (4 figures, 1 shared useFrame) */}
+      <SpectatorCrowd3D />
 
       {/* Stepped Art Deco Overhead Chandelier */}
       <Chandelier3D />
@@ -214,21 +204,18 @@ export function SalonRoom3D({ drama }: { drama: SalonDrama }) {
 function Chandelier3D() {
   return (
     <group position={[0, 3.35, -0.1]}>
-      <mesh position={[0, 0.65, 0]}>
+      <mesh position={[0, 0.65, 0]} material={BRASS_MAT}>
         <cylinderGeometry args={[0.03, 0.03, 1.3, 8]} />
-        <meshStandardMaterial color="#c99f49" metalness={0.85} roughness={0.28} />
       </mesh>
-      <mesh position={[0, 0.12, 0]}>
-        <cylinderGeometry args={[0.58, 0.42, 0.14, 16]} />
-        <meshStandardMaterial color="#d9b25e" metalness={0.82} roughness={0.25} />
+      <mesh position={[0, 0.12, 0]} material={BRASS_MAT}>
+        <cylinderGeometry args={[0.58, 0.42, 0.14, 14]} />
       </mesh>
       <mesh position={[0, 0.0, 0]}>
-        <cylinderGeometry args={[0.42, 0.28, 0.14, 16]} />
+        <cylinderGeometry args={[0.42, 0.28, 0.14, 14]} />
         <meshBasicMaterial color="#fff1c4" transparent opacity={0.92} />
       </mesh>
-      <mesh position={[0, -0.1, 0]}>
-        <cylinderGeometry args={[0.24, 0.12, 0.1, 14]} />
-        <meshStandardMaterial color="#e8c66e" metalness={0.88} roughness={0.2} />
+      <mesh position={[0, -0.1, 0]} material={BRASS_MAT}>
+        <cylinderGeometry args={[0.24, 0.12, 0.1, 12]} />
       </mesh>
     </group>
   );
@@ -238,10 +225,9 @@ function GoldDust3D() {
   const pointsRef = useRef<THREE.Points>(null);
 
   const { geometry, material } = useMemo(() => {
-    const count = 90;
+    const count = 44;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      // Deterministic pseudo-random spread around table & sunburst window
       const s1 = Math.sin(i * 12.9898) * 43758.5453;
       const s2 = Math.sin(i * 78.233) * 43758.5453;
       const s3 = Math.sin(i * 39.425) * 43758.5453;
@@ -269,7 +255,7 @@ function GoldDust3D() {
       size: 0.085,
       map: tex,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.5,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -294,33 +280,25 @@ function GoldDust3D() {
   return <points ref={pointsRef} geometry={geometry} material={material} dispose={null} />;
 }
 
+const PALM_FRONDS = [0, 1, 2, 3, 4, 5] as const;
+
 function PalmTree3D({ position }: { position: [number, number, number] }) {
-  const fronds = [0, 1, 2, 3, 4, 5, 6];
   return (
     <group position={position}>
-      {/* Brass-rimmed dark planter pot */}
-      <mesh position={[0, 0.32, 0]}>
-        <cylinderGeometry args={[0.34, 0.24, 0.64, 12]} />
-        <meshStandardMaterial color="#2a110d" roughness={0.65} />
-      </mesh>
-      <mesh position={[0, 0.64, 0]}>
-        <cylinderGeometry args={[0.37, 0.35, 0.07, 12]} />
-        <meshStandardMaterial color="#c99f49" metalness={0.75} roughness={0.3} />
-      </mesh>
-      {/* Trunk */}
-      <mesh position={[0, 1.4, 0]}>
-        <cylinderGeometry args={[0.06, 0.1, 1.7, 8]} />
-        <meshStandardMaterial color="#3c2618" roughness={0.9} />
-      </mesh>
-      {/* Stylized tropical fronds */}
-      {fronds.map((i) => {
-        const a = (i / fronds.length) * Math.PI * 2;
+      <mesh geometry={PALM_POT_GEO} material={PALM_POT_MAT} position={[0, 0.32, 0]} dispose={null} />
+      <mesh geometry={PALM_RIM_GEO} material={BRASS_MAT} position={[0, 0.64, 0]} dispose={null} />
+      <mesh geometry={PALM_TRUNK_GEO} material={PALM_TRUNK_MAT} position={[0, 1.4, 0]} dispose={null} />
+      {PALM_FRONDS.map((i) => {
+        const a = (i / PALM_FRONDS.length) * Math.PI * 2;
         return (
           <group key={i} position={[0, 2.25, 0]} rotation={[0, a, 0]}>
-            <mesh position={[0.62, 0.18, 0]} rotation={[0, 0, -0.55]}>
-              <boxGeometry args={[1.35, 0.03, 0.26]} />
-              <meshStandardMaterial color="#182a13" roughness={0.85} />
-            </mesh>
+            <mesh
+              geometry={PALM_FROND_GEO}
+              material={PALM_FROND_MAT}
+              position={[0.62, 0.18, 0]}
+              rotation={[0, 0, -0.55]}
+              dispose={null}
+            />
           </group>
         );
       })}
@@ -328,60 +306,95 @@ function PalmTree3D({ position }: { position: [number, number, number] }) {
   );
 }
 
-function SpectatorFigure3D({
-  x,
-  z,
-  yaw,
-  suit,
-  gown,
-  h,
-  phaseOffset,
-}: {
-  x: number;
-  z: number;
-  yaw: number;
-  suit: string;
-  gown: boolean;
-  h: number;
-  phaseOffset: number;
-}) {
-  const ref = useRef<THREE.Group>(null);
+/**
+ * 4 pre-merged background VIP spectators driven by a single lightweight useFrame.
+ */
+function SpectatorCrowd3D() {
+  const geos = useMemo(() => getCharacterGeometries(), []);
+  const bodyRefs = useRef<Array<THREE.Group | null>>([]);
+  const headRefs = useRef<Array<THREE.Group | null>>([]);
+
   useFrame(({ clock }) => {
-    if (!ref.current) return;
-    ref.current.rotation.z = Math.sin(clock.elapsedTime * 0.9 + phaseOffset) * 0.015;
+    const t = clock.elapsedTime;
+    for (let i = 0; i < SPECTATORS.length; i++) {
+      const phase = i * 1.3;
+      const b = bodyRefs.current[i];
+      if (b) b.rotation.z = Math.sin(t * 0.8 + phase) * 0.013;
+      const h = headRefs.current[i];
+      if (h) h.rotation.y = Math.sin(t * 0.42 + phase * 1.5) * 0.11;
+    }
   });
 
   return (
-    <group ref={ref} position={[x, -1.15, z]} rotation={[0, yaw, 0]} scale={h}>
-      {/* Legs / dress skirt */}
-      <mesh geometry={gown ? SPEC_GOWN_LEG_GEO : SPEC_PANT_LEG_GEO} position={[0, 0.56, 0]} dispose={null}>
-        <meshStandardMaterial color={suit} roughness={0.82} />
-      </mesh>
-      {/* Torso */}
-      <mesh geometry={gown ? SPEC_GOWN_TORSO_GEO : SPEC_SUIT_TORSO_GEO} position={[0, 1.32, 0]} dispose={null}>
-        <meshStandardMaterial color={suit} roughness={0.78} />
-      </mesh>
-      {/* White tuxedo shirt + bowtie for non-gown figures */}
-      {!gown && (
-        <>
-          <mesh geometry={SPEC_SHIRT_GEO} position={[0, 1.38, 0.114]} dispose={null}>
-            <meshStandardMaterial color="#f5efe2" roughness={0.5} />
-          </mesh>
-          <mesh geometry={SPEC_BOW_GEO} position={[0, 1.53, 0.122]} dispose={null}>
-            <meshStandardMaterial color="#140c0d" roughness={0.5} />
-          </mesh>
-        </>
-      )}
-      {/* Stylized faceless 1930s head */}
-      <mesh geometry={SPEC_HEAD_GEO} position={[0, 1.76, 0]} dispose={null}>
-        <meshStandardMaterial color="#c99c7a" roughness={0.68} />
-      </mesh>
-      <mesh geometry={SPEC_HAIR_GEO} position={[0, 1.84, -0.02]} dispose={null}>
-        <meshStandardMaterial color={gown ? '#d6b66f' : '#1b1412'} roughness={0.75} />
-      </mesh>
+    <group>
+      {SPECTATORS.map((sp, i) => {
+        const suitMat = getCachedMaterial(
+          `spec-suit-${sp.suit}-${sp.gown ? 'g' : 'm'}`,
+          () =>
+            new THREE.MeshStandardMaterial({
+              color: sp.suit,
+              roughness: sp.gown ? 0.45 : 0.76,
+              metalness: sp.gown ? 0.12 : 0.04,
+            }),
+        );
+        return (
+          <group
+            key={i}
+            ref={(el) => {
+              bodyRefs.current[i] = el;
+            }}
+            position={[sp.x, -1.15, sp.z]}
+            rotation={[0, sp.yaw, 0]}
+            scale={sp.h}
+          >
+            {sp.gown ? (
+              <>
+                <mesh geometry={geos.specGownMerged} material={suitMat} dispose={null} />
+                <mesh geometry={geos.specFemaleSkinBody} material={SPEC_SKIN_MAT} dispose={null} />
+                <mesh geometry={geos.specFemaleJewelry} material={SPEC_GOLD_MAT} dispose={null} />
+              </>
+            ) : (
+              <>
+                <mesh geometry={geos.specSuitMerged} material={suitMat} dispose={null} />
+                <mesh geometry={geos.specMaleShirt} material={SPEC_SHIRT_MAT} dispose={null} />
+                <mesh geometry={geos.specMaleBow} material={SPEC_BOW_MAT} dispose={null} />
+                <mesh geometry={geos.specMaleNeck} material={SPEC_SKIN_MAT} dispose={null} />
+              </>
+            )}
+
+            <group
+              ref={(el) => {
+                headRefs.current[i] = el;
+              }}
+              position={[0, 1.71, 0.015]}
+              scale={0.80}
+            >
+              <mesh
+                geometry={sp.gown ? geos.specHeadFemale : geos.specHeadMale}
+                material={SPEC_SKIN_MAT}
+                dispose={null}
+              />
+              <mesh
+                geometry={sp.gown ? geos.specHairFemale : geos.specHairMale}
+                material={sp.gown && i % 2 === 0 ? SPEC_HAIR_WARM_MAT : SPEC_HAIR_DARK_MAT}
+                position={sp.gown ? [0, 0, 0] : [0, 0.004, -0.004]}
+                dispose={null}
+              />
+              {sp.hat && (
+                <group position={[0, 0.125, -0.006]} rotation={[-0.06, 0, 0.04]}>
+                  <mesh geometry={geos.fedoraFeltMerged} material={SPEC_HAT_MAT} dispose={null} />
+                  <mesh geometry={geos.fedoraBand} material={SPEC_GOLD_MAT} dispose={null} />
+                </group>
+              )}
+            </group>
+          </group>
+        );
+      })}
     </group>
   );
 }
+
+const DRAMA_BEAM_XS = [-4.2, -2.8, -1.5, -0.4, 0.6, 1.7, 2.9, 4.2] as const;
 
 function DramaBeams3D({ drama }: { drama: SalonDrama }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -394,17 +407,10 @@ function DramaBeams3D({ drama }: { drama: SalonDrama }) {
 
   const isCrimson = drama === 'crimson-burst';
   const beamColor = isCrimson ? '#e62229' : '#ffe680';
-  const positions = [-4.2, -2.8, -1.5, -0.4, 0.6, 1.7, 2.9, 4.2];
 
   return (
     <group ref={groupRef}>
-      <pointLight
-        position={[0, 2.6, -2.2]}
-        color={isCrimson ? '#ff3b3b' : '#ffe899'}
-        intensity={isCrimson ? 18 : 16}
-        distance={14}
-      />
-      {positions.map((x, i) => (
+      {DRAMA_BEAM_XS.map((x, i) => (
         <mesh key={i} position={[x, 1.6, -4.9]} rotation={[0, 0, isCrimson ? (i % 2 === 0 ? 0.04 : -0.04) : 0]}>
           <planeGeometry args={[isCrimson ? 0.34 : 0.48, 6.2]} />
           <meshBasicMaterial

@@ -7,6 +7,7 @@ import { ANIM } from '@/config/animation';
 import { CARD_H, CARD_T, CARD_W } from './geometry';
 import { getCardBackTexture, getCardFaceTexture, getSheenTexture } from './textures';
 
+const CARD_BOX_GEO = new THREE.BoxGeometry(CARD_W, CARD_T, CARD_H);
 const SHEEN_GEO = new THREE.PlaneGeometry(CARD_W * 0.96, CARD_H * 0.96);
 
 /**
@@ -191,8 +192,7 @@ export function Card3D({
   });
 
   return (
-    <mesh ref={meshRef} visible={false} material={materials} scale={scale} castShadow receiveShadow>
-      <boxGeometry args={[CARD_W, CARD_T, CARD_H]} />
+    <mesh ref={meshRef} geometry={CARD_BOX_GEO} visible={false} material={materials} scale={scale} receiveShadow dispose={null}>
       <mesh
         ref={sheenRef}
         geometry={SHEEN_GEO}

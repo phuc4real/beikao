@@ -16,6 +16,7 @@ interface HotkeyOptions {
   onNextRound: () => void;
   onToggleReady: (nextReady: boolean) => void;
   onResetCam: () => void;
+  onSlamTable?: () => void;
 }
 
 function isEditableTarget(el: EventTarget | null): boolean {
@@ -30,6 +31,7 @@ function isEditableTarget(el: EventTarget | null): boolean {
  * - `1` / `2` / `3`: flip corresponding card in DEALING
  * - `Space`: Flip all (DEALING), Start/Ready (LOBBY), Next round (REVEAL)
  * - `R`: Reset 3D camera
+ * - `F`: Slam the table (cooldown enforced)
  * Always bypassed when modifier keys are held, a modal is open, or focus is in an input.
  */
 export function useTableHotkeys(opts: HotkeyOptions): void {
@@ -73,6 +75,12 @@ export function useTableHotkeys(opts: HotkeyOptions): void {
       if ((key === 'r' || key === 'R') && opts.use3d) {
         e.preventDefault();
         opts.onResetCam();
+        return;
+      }
+
+      if ((key === 'f' || key === 'F') && opts.onSlamTable) {
+        e.preventDefault();
+        opts.onSlamTable();
       }
     };
 

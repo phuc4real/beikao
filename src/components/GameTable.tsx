@@ -110,8 +110,10 @@ export function GameTable() {
   const [showSettings, setShowSettings] = useState(false);
   const [showManage, setShowManage] = useState(false);
   const [showTopup, setShowTopup] = useState(false);
-  const [slamBanner, setSlamBanner] = useState<string | null>(null);
+  const [slamBanner, setSlamBanner] = useState<{ id: number; name: string } | null>(null);
   const [slamCssShake, setSlamCssShake] = useState(false);
+  const [slamFlashKey, setSlamFlashKey] = useState(0);
+  const [slamCooldown, setSlamCooldown] = useState(0);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -127,6 +129,7 @@ export function GameTable() {
   // 3D Salon preference + automatic fallback if WebGL fails on an older device.
   const reactions = useGame((s) => s.reactions);
   const lastSlam = useGame((s) => s.lastSlam);
+  const sendTableSlam = useGame((s) => s.sendTableSlam);
   const callouts = useGame((s) => s.callouts);
   const syncWallet = useGame((s) => s.syncWallet);
   const addBot = useGame((s) => s.addBot);
@@ -147,7 +150,8 @@ export function GameTable() {
   const [webglFailed, setWebglFailed] = useState(false);
   const use3d = table3dPref && !webglFailed;
   const [resetCamToken, setResetCamToken] = useState(0);
-  const [shakeEvent, setShakeEvent] = useState<{ id: number; intensity: number } | null>(null);
+  const [shakeEvent, setShakeEvent] = useState<{ id: number; intensity: number; isSlam?: boolean } | null>(null);
+  const [slamEvent, setSlamEvent] = useState<{ id: number; playerId: string; name: string } | null>(null);
   const setReady = useGame((s) => s.setReady);
   const startRound = useGame((s) => s.startRound);
   const nextRound = useGame((s) => s.nextRound);
@@ -268,17 +272,32 @@ export function GameTable() {
     }
   }, [autoReady, lobby, me, readyPending, room.version, setReady]);
 
-  // React to incoming Table Slam events (sound + camera/felt shake + toast).
+  useEffect(() => {
+    if (slamCooldown <= 0) return;
+    const t = setTimeout(() => setSlamCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [slamCooldown]);
+
+  const triggerTableSlam = () => {
+    if (slamCooldown > 0) return;
+    sendTableSlam();
+    setSlamCooldown(Math.ceil(ANIM.tableSlamCooldownMs / 1000));
+  };
+
+  // React to incoming Table Slam events (multi-layer sound + 3D shockwave/hop + punchy shake + cinema stamp).
   const prevSlamIdRef = useRef<string | null>(lastSlam?.id ?? null);
   useEffect(() => {
     if (!lastSlam || lastSlam.id === prevSlamIdRef.current) return;
     prevSlamIdRef.current = lastSlam.id;
+    const evId = Date.now();
     playTableSlam();
-    setShakeEvent({ id: Date.now(), intensity: 0.085 });
-    setSlamBanner(`${lastSlam.name} đập bàn!`);
+    setShakeEvent({ id: evId, intensity: 0.22, isSlam: true });
+    setSlamEvent({ id: evId, playerId: lastSlam.playerId, name: lastSlam.name });
+    setSlamBanner({ id: evId, name: lastSlam.name });
+    setSlamFlashKey(evId);
     setSlamCssShake(true);
-    const t1 = setTimeout(() => setSlamCssShake(false), ANIM.cameraShakeMs);
-    const t2 = setTimeout(() => setSlamBanner(null), 1900);
+    const t1 = setTimeout(() => setSlamCssShake(false), 620);
+    const t2 = setTimeout(() => setSlamBanner(null), 1920);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -331,6 +350,7 @@ export function GameTable() {
     onNextRound: nextRound,
     onToggleReady: setReady,
     onResetCam: () => setResetCamToken((n) => n + 1),
+    onSlamTable: triggerTableSlam,
   });
 
   const showPeelHint =
@@ -354,6 +374,7 @@ export function GameTable() {
             onCardHover={() => playCardHover()}
             resetCamToken={resetCamToken}
             shakeEvent={shakeEvent}
+            slamEvent={slamEvent}
             callouts={callouts}
             onWebGLFallback={() => setWebglFailed(true)}
           />
@@ -361,7 +382,8 @@ export function GameTable() {
       ) : (
         <Stage variant="salon" motif="cloud" drama={drama} />
       )}
-      <main className={`flex min-h-dvh flex-col ${use3d ? 'pointer-events-none' : ''}`}>
+      {slamFlashKey > 0 && slamCssShake && <div key={slamFlashKey} className="slam-impact-flash" aria-hidden />}
+      <main className={`flex min-h-dvh flex-col ${use3d ? 'pointer-events-none' : ''} ${slamCssShake ? 'slam-screen-shake' : ''}`}>
       {/* HUD — wraps on very narrow phones (flex-wrap) and goes single-row from
           the `tab` breakpoint up; the centre room-info panel shrinks/truncates
           so it never pushes the balance off-screen. */}
@@ -535,7 +557,7 @@ export function GameTable() {
         </div>
       ) : (
       /* The 2.5D Art Deco Salon Table (2D fallback mode) */
-      <div className={`felt-wrap ${slamCssShake ? 'animate-pulse' : ''}`}>
+      <div className="felt-wrap">
         <div className="felt">
           <div className="felt-skirt" aria-hidden />
           <div className="felt-rim" aria-hidden />
@@ -748,6 +770,21 @@ export function GameTable() {
           </div>
         )}
         <div className="pointer-events-auto flex items-end gap-2">
+          <button
+            type="button"
+            onClick={triggerTableSlam}
+            disabled={slamCooldown > 0}
+            title={slamCooldown > 0 ? `Đập bàn (${slamCooldown}s)` : 'Đập bàn! (Phím F)'}
+            aria-label="Đập bàn"
+            className="btn-ghost relative flex h-11 w-11 items-center justify-center rounded-[3px] text-gold-light shadow-soft transition hover:border-gold-light hover:bg-gold/15 active:scale-90 disabled:opacity-50"
+          >
+            <IconSlam size={19} />
+            {slamCooldown > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-gold text-[10px] font-extrabold text-lacquer">
+                {slamCooldown}
+              </span>
+            )}
+          </button>
           <ReactionBar compact />
           {isHost && lobby && (
             <DrawerToggle
@@ -797,10 +834,18 @@ export function GameTable() {
       />
 
       {slamBanner && (
-        <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center">
-          <div className="panel panel-gilt animate-pop inline-flex items-center gap-2 px-4 py-1.5 font-display text-sm font-extrabold text-gold-light shadow-soft">
-            <IconSlam size={16} />
-            <span>{slamBanner}</span>
+        <div key={slamBanner.id} className="pointer-events-none fixed inset-x-0 top-24 z-40 flex items-center justify-center">
+          <div className="slam-banner-ring" aria-hidden />
+          <div className="slam-banner-card">
+            <IconSlam size={22} className="shrink-0 text-gold-light drop-shadow" />
+            <div className="flex flex-col leading-none">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-gold/80">
+                Rung Chuyển Bàn Bài
+              </span>
+              <span className="mt-0.5 font-display text-base font-black uppercase tracking-wider text-gold-light">
+                {slamBanner.name} đập bàn!
+              </span>
+            </div>
           </div>
         </div>
       )}

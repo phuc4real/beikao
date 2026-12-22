@@ -849,9 +849,33 @@ export function playTableSlam(): void {
   try {
     if (!canPlaySfx() || !ctx || !sfxGain) return;
     const now = ctx.currentTime;
-    playTone(ctx, sfxGain, now, 0.24, 135, 38, 0.55, 'sine', 0.003);
-    playNoiseBurst(ctx, sfxGain, now, 0.18, 520, 110, 1.1, 0.44, 'lowpass');
-    playNoiseBurst(ctx, sfxGain, now, 0.04, 1650, 650, 1.8, 0.22);
+
+    // Brief acoustic punch: dip BGM subtly so the slam cuts straight through
+    if (bgmGain && usePrefs.getState().bgmEnabled && !bgmDucked) {
+      bgmGain.gain.cancelScheduledValues(now);
+      bgmGain.gain.setTargetAtTime(getBgmLevel() * 0.25, now, 0.015);
+      bgmGain.gain.setTargetAtTime(getBgmLevel(), now + 0.34, 0.16);
+    }
+
+    // Layer 1: Deep mahogany sub-bass boom (chest-thump weight)
+    playTone(ctx, sfxGain, now, 0.42, 162, 34, 0.72, 'sine', 0.002);
+    playTone(ctx, sfxGain, now, 0.28, 98, 42, 0.38, 'triangle', 0.003);
+
+    // Layer 2: Crisp palm/fist wood slap transient right on impact
+    playNoiseBurst(ctx, sfxGain, now, 0.048, 2400, 420, 1.5, 0.44);
+
+    // Layer 3: Hollow heavy mahogany table body resonance
+    playNoiseBurst(ctx, sfxGain, now + 0.008, 0.28, 520, 95, 1.2, 0.56, 'lowpass');
+
+    // Layer 4: Casino plaques & playing cards rattling / clattering after the jump
+    const clatterOffsets = [0.075, 0.125, 0.175, 0.235];
+    const clatterFreqs = [2280, 2740, 1960, 2480];
+    clatterOffsets.forEach((off, i) => {
+      const f = clatterFreqs[i] ?? 2200;
+      const gain = 0.22 - i * 0.035;
+      playTone(ctx!, sfxGain!, now + off, 0.032, f, f * 0.78, gain, 'triangle', 0.001);
+      playNoiseBurst(ctx!, sfxGain!, now + off, 0.024, f * 1.1, f * 0.65, 2.4, gain * 0.65);
+    });
   } catch {
     /* noop */
   }

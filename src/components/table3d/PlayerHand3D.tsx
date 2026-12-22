@@ -121,10 +121,7 @@ export function PlayerHand3D({
   return (
     <group ref={rootRef}>
       <group ref={swayRef}>
-        {/* Dedicated soft warm fill light so your cards always read crystal-clear */}
-        <pointLight position={[0.15, 0.4, 0.95]} intensity={2.3} distance={3.2} color="#fff6e0" />
-
-        {/* The 3 interactive fanned cards */}
+        {/* The 3 interactive fanned cards (self-lit subtly via emissive to avoid a global pointLight) */}
         {cards.slice(0, 3).map((card, i) => (
           <InteractiveHandCard3D
             key={`${roundNumber}-hand-${i}`}
@@ -240,8 +237,8 @@ function InteractiveHandCard3D({
       color: tint,
       roughness: golden ? 0.22 : 0.34,
       metalness: golden ? 0.3 : 0.04,
-      emissive: golden ? new THREE.Color('#c99220') : new THREE.Color('#000000'),
-      emissiveIntensity: golden ? 0.22 : 0,
+      emissive: golden ? new THREE.Color('#c99220') : new THREE.Color('#302618'),
+      emissiveIntensity: golden ? 0.28 : dim ? 0.04 : 0.16,
     });
     const back = new THREE.MeshStandardMaterial({
       map: backTex,

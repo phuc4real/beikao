@@ -1,6 +1,6 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Html, OrbitControls } from '@react-three/drei';
+import { Html, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { GoldText } from '@/components/ui';
@@ -18,6 +18,7 @@ import { PlaqueStack3D } from './PlaqueStack3D';
 import { Seat3D } from './Seat3D';
 import { PlayerHand3D } from './PlayerHand3D';
 import { SweepingCards3D, type SweepCardSpec } from './SweepingCards3D';
+import { TableSlamFx3D, type TableSlam3DEvent } from './TableSlamFx3D';
 import { seat3DPose } from './geometry';
 
 const DEFAULT_CAM_POS = new THREE.Vector3(0, 1.94, 3.72);
@@ -32,6 +33,13 @@ const MY_PLAQUE_POS: [number, number, number] = [0.92, 0, 0.86];
 export interface ShakeEvent {
   id: number;
   intensity: number;
+  isSlam?: boolean;
+}
+
+export interface SlamTrigger {
+  id: number;
+  playerId: string;
+  name: string;
 }
 
 export interface TableScene3DProps {
@@ -48,6 +56,7 @@ export interface TableScene3DProps {
   onCardHover?: (cardIndex: number) => void;
   resetCamToken: number;
   shakeEvent?: ShakeEvent | null;
+  slamEvent?: SlamTrigger | null;
   callouts?: Record<string, CalloutMsg>;
   onWebGLFallback?: () => void;
 }
@@ -67,12 +76,13 @@ export function TableScene3D(props: TableScene3DProps) {
       >
         <Canvas
           shadows
-          dpr={[1, 2]}
+          dpr={[1, 1.35]}
           camera={{ position: [DEFAULT_CAM_POS.x, DEFAULT_CAM_POS.y, DEFAULT_CAM_POS.z], fov: 48, near: 0.1, far: 40 }}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}
+          gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
         >
           <color attach="background" args={['#140506']} />
           <fog attach="fog" args={['#1c0809', 8.2, 19.5]} />
+          <AdaptiveDpr3D />
           <SceneContent {...props} />
         </Canvas>
       </div>
@@ -94,6 +104,7 @@ function SceneContent({
   onCardHover,
   resetCamToken,
   shakeEvent = null,
+  slamEvent = null,
   callouts = {},
 }: TableScene3DProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -184,6 +195,86 @@ function SceneContent({
     return pose ? [pose.seatPos[0], 0.4, pose.seatPos[2]] : null;
   }, [reveal, round?.result, round?.hands, drama, me, myOutcome, seatPoseById]);
 
+  // Compute exact 3D felt impact coordinate for the active Table Slam
+  const slam3D = useMemo<TableSlam3DEvent | null>(() => {
+    if (!slamEvent) return null;
+    if (slamEvent.playerId === me?.id) {
+      return { id: slamEvent.id, origin: [0, 0.02, 1.18], slammerId: slamEvent.playerId };
+    }
+    const pose = seatPoseById.get(slamEvent.playerId);
+    if (pose) {
+      return {
+        id: slamEvent.id,
+        origin: [
+          THREE.MathUtils.lerp(pose.cardsPos[0], pose.seatPos[0], 0.35),
+          0.02,
+          THREE.MathUtils.lerp(pose.cardsPos[2], pose.seatPos[2], 0.35),
+        ],
+        slammerId: slamEvent.playerId,
+      };
+    }
+    return { id: slamEvent.id, origin: [0, 0.02, 0], slammerId: slamEvent.playerId };
+  }, [slamEvent, me?.id, seatPoseById]);
+
+  const tableImpactRef = useRef<THREE.Group>(null);
+  const centerHopRef = useRef<THREE.Group>(null);
+  const slamPhysStartRef = useRef<number | null>(null);
+  const lastSlamPhysIdRef = useRef<number | null>(null);
+  const slamImpactDirRef = useRef<[number, number]>([0, 1]);
+
+  useEffect(() => {
+    if (slam3D && slam3D.id !== lastSlamPhysIdRef.current) {
+      lastSlamPhysIdRef.current = slam3D.id;
+      slamPhysStartRef.current = performance.now();
+      slamImpactDirRef.current = [
+        THREE.MathUtils.clamp(slam3D.origin[0] / 2.2, -1, 1),
+        THREE.MathUtils.clamp(slam3D.origin[2] / 1.5, -1, 1),
+      ];
+    }
+  }, [slam3D]);
+
+  useFrame(() => {
+    const startAt = slamPhysStartRef.current;
+    if (startAt === null) return;
+    const ms = performance.now() - startAt;
+    if (ms >= 680) {
+      if (tableImpactRef.current) {
+        tableImpactRef.current.position.y = 0;
+        tableImpactRef.current.rotation.set(0, 0, 0);
+      }
+      if (centerHopRef.current) {
+        centerHopRef.current.position.y = 0;
+      }
+      slamPhysStartRef.current = null;
+      return;
+    }
+
+    const s = ms / 1000;
+    // Heavy mahogany table downward punch + damped spring shudder + subtle directional tilt
+    if (tableImpactRef.current) {
+      const env = Math.exp(-s * 7.5);
+      const dip = -Math.sin(Math.min(1, ms / 95) * Math.PI) * 0.062;
+      const shudder = Math.sin(s * 42) * env * 0.018;
+      tableImpactRef.current.position.y = dip + shudder;
+      const [dx, dz] = slamImpactDirRef.current;
+      tableImpactRef.current.rotation.x = dz * env * 0.024 * Math.sin(Math.min(1, ms / 120) * Math.PI);
+      tableImpactRef.current.rotation.z = -dx * env * 0.022 * Math.sin(Math.min(1, ms / 120) * Math.PI);
+    }
+
+    // Center deck & casino plaque stacks physically jump off the felt and clatter back down
+    if (centerHopRef.current) {
+      let hop = 0;
+      if (ms > 18 && ms < 270) {
+        const p = (ms - 18) / 252;
+        hop = Math.sin(p * Math.PI) * 0.115;
+      } else if (ms >= 270 && ms < 460) {
+        const p = (ms - 270) / 190;
+        hop = Math.sin(p * Math.PI) * 0.038;
+      }
+      centerHopRef.current.position.y = hop;
+    }
+  });
+
   // Capture dealt card coordinates during REVEAL so leaving REVEAL sweeps them back to the deck
   const lastCardsRef = useRef<SweepCardSpec[]>([]);
   const prevStatusRef = useRef<RoomStatus>(room.status);
@@ -223,57 +314,75 @@ function SceneContent({
 
   return (
     <>
-      {/* 1930s Theatrical Salon Lighting */}
-      <ambientLight intensity={0.48} color="#ffe7c2" />
-      <hemisphereLight args={['#ffdca8', '#2a0c0a', 0.58]} />
+      {/* Lean 3-Light 1930s Theatrical Salon Rig (fast on integrated laptop GPUs) */}
+      <hemisphereLight args={['#ffe6bc', '#34110d', 1.12]} />
       <spotLight
         position={[0, 5.2, 0.8]}
-        angle={0.74}
+        angle={0.76}
         penumbra={0.62}
-        intensity={48}
+        intensity={50}
         color="#ffebb8"
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-bias={-0.0004}
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
+        shadow-camera-near={1.5}
+        shadow-camera-far={9.5}
+        shadow-bias={-0.0006}
       />
       {/* Warm backlighting from the arched Art Deco sunburst window */}
-      <pointLight position={[0, 2.2, -4.6]} intensity={16} distance={12} color="#ffcf7d" />
-      {/* Subtle rim accents on left & right walls */}
-      <pointLight position={[-4.2, 2.1, -1.2]} intensity={6.0} distance={10} color="#ffb966" />
-      <pointLight position={[4.2, 2.1, -1.2]} intensity={6.0} distance={10} color="#ffb966" />
+      <pointLight position={[0, 2.2, -4.6]} intensity={18} distance={13} color="#ffcf7d" />
 
-      {/* Dedicated spotlight tracking the big-hand winner during REVEAL */}
-      <WinnerSpotlight3D target={winnerFocus} active={reveal && drama !== 'none' && winnerFocus !== null} />
+      {/* Dedicated spotlight mounted ONLY during active big-win REVEAL drama */}
+      {reveal && drama !== 'none' && winnerFocus !== null && (
+        <WinnerSpotlight3D target={winnerFocus} active />
+      )}
 
       {/* 3D 1930s Grand Gambling Salon Room + Spectators + Dust + Reveal Drama Beams */}
       <SalonRoom3D drama={drama} />
 
-      {/* 3D Mahogany Greek-Key Table & Olive-Emerald Felt */}
-      <CardTable3D />
-      <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={6} blur={1.6} far={1.2} />
+      {/* 3D Mahogany Greek-Key Table & Olive-Emerald Felt (jolts physically on Table Slam) */}
+      <group ref={tableImpactRef}>
+        <CardTable3D />
 
-      {/* Physical 3D DeckShoe on the felt during BETTING, DEALING & REVEAL */}
-      {!lobby && round && (
-        <DeckShoe3D
-          position={deckPos}
-          phase={betting ? 'BETTING' : dealing ? 'DEALING' : 'REVEAL'}
-          roundNumber={round.roundNumber}
-          playerCount={room.players.length}
-          cardBack={cardBack}
-          dealTargets={dealTargets}
-        />
-      )}
+        {/* 3D Expanding Golden-Crimson Shockwave + Dust Burst on Table Slam */}
+        <TableSlamFx3D slam={slam3D} />
 
-      {/* Card sweep transition when exiting REVEAL into the next round */}
-      {sweepBatch.length > 0 && (
-        <SweepingCards3D cards={sweepBatch} deckPos={deckPos} cardBack={cardBack} />
-      )}
+        {/* Center felt props (DeckShoe + Cào rùa pot + local plaques) hop & clatter on Table Slam */}
+        <group ref={centerHopRef}>
+          {/* Physical 3D DeckShoe on the felt during BETTING, DEALING & REVEAL */}
+          {!lobby && round && (
+            <DeckShoe3D
+              position={deckPos}
+              phase={betting ? 'BETTING' : dealing ? 'DEALING' : 'REVEAL'}
+              roundNumber={round.roundNumber}
+              playerCount={room.players.length}
+              cardBack={cardBack}
+              dealTargets={dealTargets}
+            />
+          )}
 
-      {/* Cào rùa shared center casino plaque fortress */}
-      {isRua && round && ruaPotTotal > 0 && (
-        <PlaqueStack3D position={[0.46, 0, -0.02]} amount={ruaPotTotal} columns={3} slideTo={ruaWinnerPos} />
-      )}
+          {/* Card sweep transition when exiting REVEAL into the next round */}
+          {sweepBatch.length > 0 && (
+            <SweepingCards3D cards={sweepBatch} deckPos={deckPos} cardBack={cardBack} />
+          )}
+
+          {/* Cào rùa shared center casino plaque fortress */}
+          {isRua && round && ruaPotTotal > 0 && (
+            <PlaqueStack3D position={[0.46, 0, -0.02]} amount={ruaPotTotal} columns={3} slideTo={ruaWinnerPos} />
+          )}
+
+          {/* Local player's towering 3D casino plaque stack at the front-right edge of the felt */}
+          {round && me && (myBet ?? 0) > 0 && (
+            <PlaqueStack3D
+              position={MY_PLAQUE_POS}
+              amount={myBet!}
+              onyx={mySeatIndex % 2 === 1}
+              columns={2}
+              slideTo={!isRua && reveal && myOutcome === 'lose' && !me.isCai ? caiPlaquePos : null}
+            />
+          )}
+        </group>
+      </group>
 
       {/* Lobby room-code & readiness banner hovering right over the center felt */}
       {lobby && (
@@ -305,21 +414,13 @@ function SceneContent({
         </Html>
       )}
 
-      {/* Local player's towering 3D casino plaque stack at the front-right edge of the felt */}
-      {round && me && (myBet ?? 0) > 0 && (
-        <PlaqueStack3D
-          position={MY_PLAQUE_POS}
-          amount={myBet!}
-          onyx={mySeatIndex % 2 === 1}
-          columns={2}
-          slideTo={!isRua && reveal && myOutcome === 'lose' && !me.isCai ? caiPlaquePos : null}
-        />
-      )}
-
       {/* Opponents seated around the table (scales cleanly 2–16 players) */}
       {opponents.map((p, i) => {
         const oppOutcome = reveal && round && round.hands?.[p.id] ? seatOutcome(p, round) : null;
         const slideTo = !isRua && reveal && !p.isCai && oppOutcome === 'lose' ? caiPlaquePos : null;
+        const slamReaction = slamEvent
+          ? { id: slamEvent.id, role: slamEvent.playerId === p.id ? ('slammer' as const) : ('bystander' as const) }
+          : null;
         return (
           <Seat3D
             key={p.id}
@@ -335,6 +436,7 @@ function SceneContent({
             isLastFlipper={dealing && remainingFlippers > 0 && remainingFlippers <= 2}
             plaqueSlideTo={slideTo}
             callout={callouts[p.id]}
+            slamReaction={slamReaction}
           />
         );
       })}
@@ -370,6 +472,45 @@ function SceneContent({
   );
 }
 
+/**
+ * Lightweight rolling-FPS adaptive DPR controller:
+ * Keeps HiDPI screens crisp (up to 1.35x) on fast GPUs while automatically
+ * stepping down to 0.85–1.0x if frame time exceeds 30ms (<33fps) so ordinary
+ * office laptops stay smoothly above 30fps without manual settings.
+ */
+function AdaptiveDpr3D() {
+  const { setDpr, gl } = useThree();
+  const sampleTimeRef = useRef(0);
+  const sampleFramesRef = useRef(0);
+  const currentDprRef = useRef(Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.35));
+
+  useFrame((_, delta) => {
+    if (delta > 0.25) return; // ignore tab-switch / background stalls
+    sampleTimeRef.current += delta;
+    sampleFramesRef.current += 1;
+    if (sampleTimeRef.current < 1.5) return;
+
+    const avgMs = (sampleTimeRef.current / sampleFramesRef.current) * 1000;
+    sampleTimeRef.current = 0;
+    sampleFramesRef.current = 0;
+
+    const maxDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.35);
+    let next = currentDprRef.current;
+    if (avgMs > 30 && next > 0.85) {
+      next = Math.max(0.85, Number((next - 0.15).toFixed(2)));
+    } else if (avgMs < 19 && next < maxDpr) {
+      next = Math.min(maxDpr, Number((next + 0.1).toFixed(2)));
+    }
+    if (Math.abs(next - currentDprRef.current) >= 0.05) {
+      currentDprRef.current = next;
+      setDpr(next);
+      gl.setPixelRatio(next);
+    }
+  });
+
+  return null;
+}
+
 function WinnerSpotlight3D({
   target,
   active,
@@ -379,6 +520,7 @@ function WinnerSpotlight3D({
 }) {
   const lightRef = useRef<THREE.SpotLight>(null);
   const targetObj = useMemo(() => new THREE.Object3D(), []);
+  const scratchTarget = useMemo(() => new THREE.Vector3(), []);
   const { scene } = useThree();
 
   useEffect(() => {
@@ -391,7 +533,8 @@ function WinnerSpotlight3D({
   useFrame((_, delta) => {
     const dt = Math.min(Math.max(delta, 0), 0.05);
     if (target) {
-      targetObj.position.lerp(new THREE.Vector3(target[0], target[1], target[2]), Math.min(1, dt * 8));
+      scratchTarget.set(target[0], target[1], target[2]);
+      targetObj.position.lerp(scratchTarget, Math.min(1, dt * 8));
     }
     if (lightRef.current) {
       lightRef.current.target = targetObj;
@@ -441,10 +584,14 @@ function CameraRig3D({
   const userLockedRef = useRef(false);
   const shakeStartRef = useRef<number | null>(null);
   const shakeIntensityRef = useRef(0);
+  const shakeDurationRef = useRef<number>(ANIM.cameraShakeMs);
+  const shakeIsSlamRef = useRef(false);
   const lastShakeOffsetRef = useRef(new THREE.Vector3());
+  const lastRollRef = useRef(0);
   const winnerFocusAtRef = useRef<number | null>(null);
   const desiredPosRef = useRef(DEFAULT_CAM_POS.clone());
   const desiredTargetRef = useRef(DEFAULT_CAM_TARGET.clone());
+  const scratchFocusRef = useRef(new THREE.Vector3());
   const prevDramaRef = useRef<SalonDrama>('none');
   const prevShakeIdRef = useRef<number | null>(null);
 
@@ -462,6 +609,8 @@ function CameraRig3D({
       winnerFocusAtRef.current = performance.now();
       shakeStartRef.current = performance.now();
       shakeIntensityRef.current = drama === 'crimson-burst' ? 0.095 : 0.06;
+      shakeDurationRef.current = ANIM.cameraShakeMs;
+      shakeIsSlamRef.current = false;
     } else if (drama === 'none') {
       winnerFocusAtRef.current = null;
     }
@@ -473,6 +622,8 @@ function CameraRig3D({
       prevShakeIdRef.current = shakeEvent.id;
       shakeStartRef.current = performance.now();
       shakeIntensityRef.current = Math.max(shakeIntensityRef.current, shakeEvent.intensity);
+      shakeIsSlamRef.current = Boolean(shakeEvent.isSlam);
+      shakeDurationRef.current = shakeEvent.isSlam ? 660 : ANIM.cameraShakeMs;
     }
   }, [shakeEvent]);
 
@@ -481,9 +632,13 @@ function CameraRig3D({
     if (!ctrl) return;
     const dt = Math.min(Math.max(delta, 0), 0.05);
 
-    // Undo previous frame's shake offset before lerping/updating so camera never drifts
+    // Undo previous frame's shake offset & roll before lerping/updating so camera never drifts
     camera.position.sub(lastShakeOffsetRef.current);
     lastShakeOffsetRef.current.set(0, 0, 0);
+    if (lastRollRef.current !== 0) {
+      camera.rotation.z -= lastRollRef.current;
+      lastRollRef.current = 0;
+    }
 
     if (!userLockedRef.current) {
       if (status === 'BETTING') {
@@ -503,10 +658,8 @@ function CameraRig3D({
         winnerFocusAtRef.current !== null &&
         performance.now() - winnerFocusAtRef.current < 1800
       ) {
-        desiredTargetRef.current.lerp(
-          new THREE.Vector3(winnerFocus[0], winnerFocus[1], winnerFocus[2]),
-          0.22,
-        );
+        scratchFocusRef.current.set(winnerFocus[0], winnerFocus[1], winnerFocus[2]);
+        desiredTargetRef.current.lerp(scratchFocusRef.current, 0.22);
       }
 
       const k = Math.min(1, dt * 4.5);
@@ -515,21 +668,36 @@ function CameraRig3D({
       ctrl.update();
     }
 
-    // Apply decaying micro-shake offset for this frame only
+    // Apply decaying multi-axis punch & shake for this frame only
     if (shakeStartRef.current !== null) {
       const elapsed = performance.now() - shakeStartRef.current;
-      if (elapsed < ANIM.cameraShakeMs) {
+      const duration = shakeDurationRef.current;
+      if (elapsed < duration) {
         const s = elapsed / 1000;
-        const env = Math.exp(-s * 10) * shakeIntensityRef.current;
-        lastShakeOffsetRef.current.set(
-          Math.sin(s * 54) * env,
-          Math.cos(s * 48) * env * 0.75,
-          0,
-        );
-        camera.position.add(lastShakeOffsetRef.current);
+        if (shakeIsSlamRef.current) {
+          const env = Math.exp(-s * 5.4) * shakeIntensityRef.current;
+          const punch = Math.sin(Math.min(1, elapsed / 115) * Math.PI);
+          lastShakeOffsetRef.current.set(
+            Math.sin(s * 68) * env * 0.9,
+            -punch * 0.11 + Math.cos(s * 58) * env * 1.15,
+            -punch * 0.14 + Math.sin(s * 44) * env * 0.45,
+          );
+          lastRollRef.current = Math.sin(s * 48) * env * 0.16;
+          camera.position.add(lastShakeOffsetRef.current);
+          camera.rotation.z += lastRollRef.current;
+        } else {
+          const env = Math.exp(-s * 10) * shakeIntensityRef.current;
+          lastShakeOffsetRef.current.set(
+            Math.sin(s * 54) * env,
+            Math.cos(s * 48) * env * 0.75,
+            0,
+          );
+          camera.position.add(lastShakeOffsetRef.current);
+        }
       } else {
         shakeStartRef.current = null;
         shakeIntensityRef.current = 0;
+        shakeIsSlamRef.current = false;
       }
     }
   });

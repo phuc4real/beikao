@@ -26,9 +26,9 @@ export function HomeBackdrop3D({ onWebGLFallback }: { onWebGLFallback?: () => vo
     <HomeBackdropErrorBoundary onError={onWebGLFallback}>
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden>
         <Canvas
-          dpr={[1, 1.75]}
+          dpr={[1, 1.25]}
           camera={{ position: [1.15, 1.95, 4.15], fov: 40, near: 0.1, far: 40 }}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}
+          gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
         >
           <color attach="background" args={['#120405']} />
           <fog attach="fog" args={['#1a0708', 7.2, 18.5]} />
@@ -71,13 +71,9 @@ function HomeSceneContent() {
 
   return (
     <>
-      <ambientLight intensity={0.44} color="#ffe7c2" />
-      <hemisphereLight args={['#ffdca8', '#2a0c0a', 0.56]} />
-      <spotLight position={[0.4, 5.2, 0.9]} angle={0.72} penumbra={0.62} intensity={52} color="#ffebb8" />
-      <pointLight position={[0.25, 1.5, 1.3]} intensity={5.2} distance={5.5} color="#ffe3a3" />
-      <pointLight position={[0, 2.2, -4.6]} intensity={17} distance={12} color="#ffcf7d" />
-      <pointLight position={[-4.2, 2.1, -1.2]} intensity={5.0} distance={9} color="#ffb966" />
-      <pointLight position={[4.2, 2.1, -1.2]} intensity={5.5} distance={9} color="#ffb966" />
+      <hemisphereLight args={['#ffe4b5', '#34110d', 1.08]} />
+      <spotLight position={[0.4, 5.2, 0.9]} angle={0.74} penumbra={0.62} intensity={52} color="#ffebb8" />
+      <pointLight position={[0, 2.2, -4.6]} intensity={18} distance={13} color="#ffcf7d" />
 
       <SalonRoom3D drama="none" />
       <CardTable3D />

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ANIM } from '@/config/animation';
-import { dealSpanMs } from '@/components/table/seatGeometry';
 import type { CardBackDesign } from '@/utils/prefs';
 import { CARD_H, CARD_W, createGroupedBoxGeometry } from './geometry';
 import { getCardBackTexture } from './textures';
@@ -53,7 +52,9 @@ export function DeckShoe3D({
     startAt.current = performance.now();
   }, [phase, roundNumber]);
 
-  const dealDuration = dealSpanMs(playerCount);
+  // Exact card-launch window (3 cards × playerCount × dealStepMs) so the top card
+  // kicks out in 1:1 lockstep with Card3D flights and stops cleanly on the final card.
+  const launchDuration = 3 * Math.max(1, playerCount) * ANIM.dealStepMs;
 
   useFrame(() => {
     const elapsed = performance.now() - startAt.current;
@@ -90,9 +91,9 @@ export function DeckShoe3D({
     }
 
     if (topRef.current) {
-      if (phase === 'DEALING' && elapsed < dealDuration) {
+      if (phase === 'DEALING' && elapsed < launchDuration) {
         topRef.current.visible = true;
-        const stepMs = Math.max(40, ANIM.dealStepMs * 1.4);
+        const stepMs = ANIM.dealStepMs;
         const step = Math.floor(elapsed / stepMs);
         const cycle = (elapsed % stepMs) / stepMs;
         let dirX = 0.6;

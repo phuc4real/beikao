@@ -14,12 +14,25 @@ function vnToday(): string {
 
 const YT_ORIGINS = new Set(['https://www.youtube.com', 'https://www.youtube-nocookie.com']);
 
+/**
+ * Top-up YouTube video list (primary custom pick with start offset, followed by
+ * verified embeddable fallbacks if a video is ever restricted by YouTube Error 150).
+ */
+const TOPUP_VIDEOS: ReadonlyArray<{ id: string; start?: number }> = [
+  { id: 'KIvToUOc2Tc', start: 50 },
+  { id: '2yJgwwDcgV8' }, // Nyan Cat! [Official]
+  { id: 'J---aiyznGQ' }, // Keyboard Cat! - THE ORIGINAL!
+];
+
+/** Minimum real playback seconds required before crediting +2,000 top-up chips. */
+const TOPUP_WATCH_SEC = 15;
+
 type TopupPhase = 'waiting' | 'claiming' | 'done';
 
 /**
  * Reusable YouTube-verified top-up modal (+2000 chips credited server-side in D1).
- * Used on HomePage (`WalletPanel`) and inline inside `GameTable` when out of chips
- * (paired with `SYNC_WALLET` so the live room seat updates immediately).
+ * Requires 15s of active video playback (pauses if the video is paused or tab hidden)
+ * before crediting chips. Used on HomePage (`WalletPanel`) and inline inside `GameTable`.
  */
 export function TopupModal({
   open,
@@ -31,8 +44,17 @@ export function TopupModal({
   onCredited?: (newBalance: number) => void;
 }) {
   const [topupPhase, setTopupPhase] = useState<TopupPhase>('waiting');
+  const [videoIdx, setVideoIdx] = useState(0);
+  const [allEmbedsFailed, setAllEmbedsFailed] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [watchedMs, setWatchedMs] = useState(0);
+  const [fallbackStarted, setFallbackStarted] = useState(false);
+
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const claimedThisModal = useRef(false);
+  const playingRef = useRef(false);
+  const watchedMsRef = useRef(0);
+  const lastYtTimeRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const onCreditedRef = useRef(onCredited);
   onCreditedRef.current = onCredited;
@@ -47,7 +69,15 @@ export function TopupModal({
   useEffect(() => {
     if (open) {
       claimedThisModal.current = false;
+      playingRef.current = false;
+      watchedMsRef.current = 0;
+      lastYtTimeRef.current = null;
       setTopupPhase('waiting');
+      setVideoIdx(0);
+      setAllEmbedsFailed(false);
+      setIsPlaying(false);
+      setWatchedMs(0);
+      setFallbackStarted(false);
     }
     setBgmDucked(open);
     return () => setBgmDucked(false);
@@ -68,8 +98,36 @@ export function TopupModal({
     }
   }, []);
 
+  // Accumulate real watched playback time (pauses when video is paused or tab hidden)
   useEffect(() => {
     if (!open) return;
+    let lastTick = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(now - lastTick, 500);
+      lastTick = now;
+
+      if (claimedThisModal.current) return;
+
+      const counting = allEmbedsFailed ? fallbackStarted : playingRef.current && !document.hidden;
+      if (!counting) return;
+
+      watchedMsRef.current = Math.min(TOPUP_WATCH_SEC * 1000, watchedMsRef.current + dt);
+      setWatchedMs(watchedMsRef.current);
+
+      if (watchedMsRef.current >= TOPUP_WATCH_SEC * 1000) {
+        void triggerTopupCredit();
+      }
+    }, 200);
+
+    return () => clearInterval(timer);
+  }, [open, allEmbedsFailed, fallbackStarted, triggerTopupCredit]);
+
+  useEffect(() => {
+    if (!open || allEmbedsFailed) return;
+    lastYtTimeRef.current = null;
+    playingRef.current = false;
+    setIsPlaying(false);
 
     const pingPlayer = () => {
       const win = iframeRef.current?.contentWindow;
@@ -80,27 +138,69 @@ export function TopupModal({
           JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'], id: 1, channel: 'widget' }),
           'https://www.youtube.com',
         );
+        win.postMessage(
+          JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onError'], id: 1, channel: 'widget' }),
+          'https://www.youtube.com',
+        );
       } catch {
         /* iframe not ready yet */
       }
     };
 
+    const advanceFallback = () => {
+      playingRef.current = false;
+      setIsPlaying(false);
+      setVideoIdx((prev) => {
+        if (prev + 1 < TOPUP_VIDEOS.length) return prev + 1;
+        setAllEmbedsFailed(true);
+        return prev;
+      });
+    };
+
+    const setPlayingState = (playing: boolean) => {
+      if (playingRef.current !== playing) {
+        playingRef.current = playing;
+        setIsPlaying(playing);
+      }
+    };
+
     const onMessage = (ev: MessageEvent) => {
       if (!YT_ORIGINS.has(ev.origin) || claimedThisModal.current) return;
-      let msg: { event?: string; info?: number | { playerState?: number; currentTime?: number } };
+      let msg: {
+        event?: string;
+        info?: number | { playerState?: number; currentTime?: number; videoData?: { isPlayable?: boolean } };
+      };
       try {
         msg = typeof ev.data === 'string' ? (JSON.parse(ev.data) as typeof msg) : (ev.data as typeof msg);
       } catch {
         return;
       }
       if (!msg) return;
-      const isPlaying =
-        (msg.event === 'onStateChange' && msg.info === 1) ||
-        (msg.event === 'infoDelivery' &&
-          typeof msg.info === 'object' &&
-          msg.info !== null &&
-          (msg.info.playerState === 1 || (typeof msg.info.currentTime === 'number' && msg.info.currentTime > 0.25)));
-      if (isPlaying) void triggerTopupCredit();
+
+      // Auto-fallback if YouTube blocks embedding (errors 100/101/150/153)
+      if (msg.event === 'onError') {
+        advanceFallback();
+        return;
+      }
+
+      if (msg.event === 'onStateChange' && typeof msg.info === 'number') {
+        setPlayingState(msg.info === 1);
+        return;
+      }
+
+      if (msg.event === 'infoDelivery' && typeof msg.info === 'object' && msg.info !== null) {
+        if (typeof msg.info.playerState === 'number') {
+          setPlayingState(msg.info.playerState === 1);
+        } else if (typeof msg.info.currentTime === 'number') {
+          const prev = lastYtTimeRef.current;
+          const ct = msg.info.currentTime;
+          // Secondary signal: natural forward playback tick (not a timeline scrub jump)
+          if (prev !== null && ct - prev > 0.05 && ct - prev < 1.8) {
+            setPlayingState(true);
+          }
+          lastYtTimeRef.current = ct;
+        }
+      }
     };
 
     window.addEventListener('message', onMessage);
@@ -112,11 +212,20 @@ export function TopupModal({
       window.removeEventListener('message', onMessage);
       clearInterval(handshake);
     };
-  }, [open, triggerTopupCredit]);
+  }, [open, videoIdx, allEmbedsFailed]);
 
   if (!open) return null;
 
-  const embedSrc = `https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(window.location.origin)}`;
+  const video = TOPUP_VIDEOS[videoIdx] ?? TOPUP_VIDEOS[0]!;
+  const startParam = video.start ? `&start=${video.start}` : '';
+  const embedSrc = `https://www.youtube.com/embed/${video.id}?autoplay=1&enablejsapi=1&rel=0&playsinline=1${startParam}&origin=${encodeURIComponent(window.location.origin)}`;
+  const primaryWatchUrl = TOPUP_VIDEOS[0]!.start
+    ? `https://www.youtube.com/watch?v=${TOPUP_VIDEOS[0]!.id}&t=${TOPUP_VIDEOS[0]!.start}s`
+    : `https://www.youtube.com/watch?v=${TOPUP_VIDEOS[0]!.id}`;
+
+  const watchedSec = Math.min(TOPUP_WATCH_SEC, Math.floor(watchedMs / 1000));
+  const remainingSec = Math.max(0, Math.ceil((TOPUP_WATCH_SEC * 1000 - watchedMs) / 1000));
+  const progressPct = topupPhase === 'done' ? 100 : Math.min(100, (watchedMs / (TOPUP_WATCH_SEC * 1000)) * 100);
 
   return (
     <div
@@ -132,25 +241,61 @@ export function TopupModal({
             ✕
           </button>
         </div>
-        <div className="aspect-video w-full overflow-hidden rounded-[3px] border border-gold/45">
-          <iframe
-            ref={iframeRef}
-            className="h-full w-full"
-            src={embedSrc}
-            title="Cổng nạp chip"
-            allow="autoplay; encrypted-media"
-            allowFullScreen
+        <div className="aspect-video w-full overflow-hidden rounded-[3px] border border-gold/45 bg-black/80">
+          {allEmbedsFailed ? (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center">
+              <p className="text-sm text-pearl/85">
+                Trình duyệt hoặc mạng hiện tại đang chặn trình phát YouTube nhúng.
+              </p>
+              <a
+                href={primaryWatchUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setFallbackStarted(true)}
+                className="btn-gold inline-flex items-center justify-center rounded-[3px] px-4 py-2 text-xs font-bold uppercase tracking-wider"
+              >
+                {fallbackStarted
+                  ? `Đang xác nhận (${watchedSec}/${TOPUP_WATCH_SEC}s)…`
+                  : `Mở YouTube & xem ${TOPUP_WATCH_SEC}s để nhận +2.000 chip`}
+              </a>
+            </div>
+          ) : (
+            <iframe
+              key={video.id}
+              ref={iframeRef}
+              className="h-full w-full"
+              src={embedSrc}
+              title="Cổng nạp chip"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          )}
+        </div>
+
+        {/* Sleek gold 15s watch progress bar */}
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-gold/15">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#b88626] via-[#f2cf74] to-[#fff0b3] transition-[width] duration-200 ease-linear"
+            style={{ width: `${progressPct}%` }}
           />
         </div>
+
         <p className="text-center text-sm text-pearl/75">
           {topupPhase === 'done' ? (
             <>
-              ＋<GoldText className="font-bold">2.000</GoldText> chip đã vào ví 🎉 — giá nạp: một bài hát.
+              ＋<GoldText className="font-bold">2.000</GoldText> chip đã vào ví 🎉 — giá nạp: {TOPUP_WATCH_SEC} giây âm nhạc.
             </>
           ) : topupPhase === 'claiming' ? (
-            'Video đã chạy — đang cộng +2.000 chip vào ví…'
+            `Đã xem đủ ${TOPUP_WATCH_SEC}s — đang cộng +2.000 chip vào ví…`
+          ) : isPlaying || fallbackStarted ? (
+            <>
+              ▶ Đang xem video — còn <GoldText className="font-bold">{remainingSec}s</GoldText> nữa sẽ nhận +2.000 chip…
+            </>
+          ) : watchedMs > 0 ? (
+            `⏸ Video đang tạm dừng (${watchedSec}/${TOPUP_WATCH_SEC}s) — phát tiếp để nhận chip.`
           ) : (
-            '▶ Hãy phát video để xác nhận nạp +2.000 chip (chưa chạy video sẽ chưa được cộng).'
+            `▶ Hãy phát và xem video ít nhất ${TOPUP_WATCH_SEC} giây để xác nhận nạp +2.000 chip.`
           )}
         </p>
         <Button
@@ -159,7 +304,11 @@ export function TopupModal({
           disabled={topupPhase !== 'done'}
           loading={topupPhase === 'claiming'}
         >
-          {topupPhase === 'done' ? 'Nhận chip & đóng' : 'Chờ video chạy để nhận chip…'}
+          {topupPhase === 'done'
+            ? 'Nhận chip & đóng'
+            : watchedMs > 0
+              ? `Đang xem (${watchedSec}/${TOPUP_WATCH_SEC}s) — còn ${remainingSec}s…`
+              : `Xem video ${TOPUP_WATCH_SEC}s để nhận chip…`}
         </Button>
       </div>
     </div>

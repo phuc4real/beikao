@@ -14,12 +14,13 @@ import type { CalloutMsg, PlayerView, RoomState, RoomStatus, RoundView } from '@
 import { SalonRoom3D } from './SalonRoom3D';
 import { CardTable3D } from './CardTable3D';
 import { DeckShoe3D } from './DeckShoe3D';
+import { Dealer2D } from './Dealer2D';
 import { PlaqueStack3D } from './PlaqueStack3D';
 import { Seat3D } from './Seat3D';
 import { PlayerHand3D } from './PlayerHand3D';
 import { SweepingCards3D, type SweepCardSpec } from './SweepingCards3D';
 import { TableSlamFx3D, type TableSlam3DEvent } from './TableSlamFx3D';
-import { seat3DPose } from './geometry';
+import { dealer3DPose, seat3DPose } from './geometry';
 
 const DEFAULT_CAM_POS = new THREE.Vector3(0, 1.94, 3.72);
 const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0.32, -0.32);
@@ -133,8 +134,12 @@ function SceneContent({
   const doneFlippers = dealParticipants.filter(([, m]) => m[0] && m[1] && m[2]).length;
   const remainingFlippers = dealParticipants.length - doneFlippers;
 
-  // Deck sits dead-center in Cào cái, or slightly left beside the center plaque fortress in Cào rùa
-  const deckPos: [number, number, number] = isRua && !lobby ? [-0.46, 0, -0.02] : [0, 0, -0.02];
+  // Standing female croupier station & matching felt DeckShoe coordinates (zero seat overlap!)
+  const dealerPose = useMemo(
+    () => dealer3DPose(opponents.length, isRua && !lobby),
+    [opponents.length, isRua, lobby],
+  );
+  const deckPos = dealerPose.deckPos;
   const ruaPotTotal =
     isRua && round ? Object.values(round.bets).reduce((a, v) => a + v, 0) : 0;
 
@@ -418,6 +423,19 @@ function SceneContent({
           </div>
         </Html>
       )}
+
+      {/* 1930s Shanghai Female Croupier ("Nữ Dealer") standing beside the DeckShoe */}
+      <Dealer2D
+        position={dealerPose.dealerPos}
+        yaw={dealerPose.yaw}
+        scale={dealerPose.scale}
+        status={room.status}
+        roundNumber={round?.roundNumber ?? 0}
+        playerCount={room.players.length}
+        drama={drama}
+        dealTargets={dealTargets}
+        slamId={slamEvent?.id ?? null}
+      />
 
       {/* Opponents seated around the table (scales cleanly 2–16 players) */}
       {opponents.map((p, i) => {

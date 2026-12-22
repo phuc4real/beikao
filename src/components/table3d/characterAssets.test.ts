@@ -4,6 +4,7 @@ import {
   getSalonChairGeometries,
   resolveCharacterPersona,
 } from './characterAssets';
+import { dealer3DPose, seat3DPose } from './geometry';
 
 describe('characterAssets', () => {
   it('maps the 4 signature 1930s Shanghai personas accurately (case-insensitive)', () => {
@@ -61,5 +62,19 @@ describe('characterAssets', () => {
     expect(triCount(geos.chairWoodMerged)).toBeLessThan(1500);
     expect(triCount(geos.chairCushion)).toBeLessThan(1500);
     expect(triCount(geos.chairGoldMerged)).toBeLessThan(1000);
+  });
+
+  it('positions the standing female dealer cleanly clear of all opponent seats for 1–15 opponents', () => {
+    for (let count = 1; count <= 15; count++) {
+      const dealer = dealer3DPose(count, false);
+      for (let i = 0; i < count; i++) {
+        const seat = seat3DPose(i, count);
+        const dist = Math.hypot(
+          dealer.dealerPos[0] - seat.seatPos[0],
+          dealer.dealerPos[2] - seat.seatPos[2],
+        );
+        expect(dist, `dealer vs seat ${i}/${count} distance`).toBeGreaterThan(0.5);
+      }
+    }
   });
 });

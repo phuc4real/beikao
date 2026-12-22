@@ -96,6 +96,50 @@ export function seat3DPose(index: number, count: number): Seat3DPose {
   };
 }
 
+export interface Dealer3DPose {
+  /** Standing position of the 2D female croupier outside the mahogany rail. */
+  dealerPos: [number, number, number];
+  /** Felt position of the 3D DeckShoe right in front of the dealer's hands. */
+  deckPos: [number, number, number];
+  /** Base yaw (radians) facing inward across the green felt. */
+  yaw: number;
+  /** Subtle scale adjustment when standing behind crowded tables. */
+  scale: number;
+}
+
+/**
+ * Adaptive standing station for the 1930s Shanghai female croupier so she never
+ * collides with seated players or nameplates at any table size (1–16 players):
+ * - 0 or 2 opponents: center-back is empty → she takes center stage under the window arch.
+ * - 1 or 3 opponents (classic 4-player Poker Saint square): center-back is taken →
+ *   she stands at the wide-open back-left rail corner with the deck directly in front of her.
+ * - 4+ opponents: she stands elevated just behind the far-back horseshoe overseeing the table.
+ */
+export function dealer3DPose(opponentCount: number, isRua: boolean): Dealer3DPose {
+  if (opponentCount === 0 || opponentCount === 2) {
+    return {
+      dealerPos: [0, 0, -1.94],
+      deckPos: isRua ? [-0.46, 0, -0.78] : [0, 0, -0.82],
+      yaw: 0,
+      scale: 1,
+    };
+  }
+  if (opponentCount === 1 || opponentCount === 3) {
+    return {
+      dealerPos: [-1.42, 0, -1.86],
+      deckPos: [-0.94, 0, -0.90],
+      yaw: 0.48,
+      scale: 1,
+    };
+  }
+  return {
+    dealerPos: [0, 0.16, -2.54],
+    deckPos: isRua ? [-0.46, 0, -0.02] : [0, 0, -0.02],
+    yaw: 0,
+    scale: 1.04,
+  };
+}
+
 /** Distinct 1930s tuxedo suit colors per seat index (inspired by The Poker Saint). */
 const TUXEDO_COLORS = ['#19181c', '#e6dfd0', '#63151e', '#5a7896', '#1e4a38', '#3c2a4d', '#734a22', '#2b3340'];
 

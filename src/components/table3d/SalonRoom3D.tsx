@@ -178,8 +178,8 @@ interface SpectatorSpec {
 const SPECTATORS: readonly SpectatorSpec[] = [
   { x: -4.92, z: -0.65, yaw: 1.25, suit: '#151214', gown: false, hat: true, h: 1.02 },
   { x: -4.72, z: -2.15, yaw: 0.98, suit: '#dcd3c0', gown: false, hat: false, h: 1.04 },
-  { x: -3.55, z: -4.10, yaw: 0.56, suit: '#6e141c', gown: true, hat: false, h: 0.96 },
-  { x: -2.35, z: -4.34, yaw: 0.30, suit: '#191618', gown: false, hat: true, h: 1.04 },
+  { x: -3.82, z: -4.05, yaw: 0.58, suit: '#6e141c', gown: true, hat: false, h: 0.96 },
+  { x: -2.82, z: -4.28, yaw: 0.36, suit: '#191618', gown: false, hat: true, h: 1.04 },
   { x: -1.18, z: -4.46, yaw: 0.14, suit: '#dfd6c5', gown: true, hat: false, h: 0.98 },
   { x: 1.18, z: -4.46, yaw: -0.14, suit: '#161315', gown: false, hat: false, h: 1.03 },
   { x: 2.35, z: -4.34, yaw: -0.30, suit: '#75151d', gown: true, hat: false, h: 0.97 },

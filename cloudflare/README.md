@@ -21,6 +21,9 @@ no bundle step — re-running anything after an engine change is unnecessary.
 ## Local development
 
 ```bash
+# First time — local secrets (AUTH_SIGNING_KEY, required by the Worker):
+cp .dev.vars.example .dev.vars
+
 # First time / after a schema change — apply D1 migrations to the LOCAL db:
 npx wrangler d1 migrations apply beikao --local
 
@@ -32,8 +35,9 @@ npm run cf:dev           # wrangler dev  → http://127.0.0.1:8787
 npm run cf:typecheck
 ```
 
-`AUTH_SIGNING_KEY` falls back to a dev-only value locally; set a real secret for
-deploys (below).
+`AUTH_SIGNING_KEY` has no fallback: without it, auth requests fail with
+`AUTH_SIGNING_KEY is required`. Locally it comes from `.dev.vars` (gitignored, one
+per checkout/worktree); set a real secret for deploys (below).
 
 ### UI iteration with HMR (Vite → Worker proxy)
 

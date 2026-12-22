@@ -1,0 +1,3 @@
+# Local-only Worker secrets. Copy to .dev.vars (gitignored) before `npm run cf:dev`.
+# Any non-empty value works locally; never reuse it in production.
+AUTH_SIGNING_KEY=local-dev-only-change-me

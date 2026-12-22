@@ -33,6 +33,7 @@ Built as a same-origin **React + Three.js** SPA served by a single **Cloudflare 
 
 ```bash
 npm install
+cp .dev.vars.example .dev.vars                    # Local AUTH_SIGNING_KEY (first time)
 npm run build                                     # Build SPA to dist/
 npx wrangler d1 migrations apply beikao --local   # Apply D1 schema locally (first time)
 npm run cf:dev                                    # http://127.0.0.1:8787

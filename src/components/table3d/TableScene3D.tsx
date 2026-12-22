@@ -76,7 +76,7 @@ export function TableScene3D(props: TableScene3DProps) {
       >
         <Canvas
           shadows
-          dpr={[1, 1.35]}
+          dpr={[1, 1.25]}
           camera={{ position: [DEFAULT_CAM_POS.x, DEFAULT_CAM_POS.y, DEFAULT_CAM_POS.z], fov: 48, near: 0.1, far: 40 }}
           gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
         >
@@ -337,7 +337,7 @@ function SceneContent({
         <WinnerSpotlight3D target={winnerFocus} active />
       )}
 
-      {/* 3D 1930s Grand Gambling Salon Room + Spectators + Dust + Reveal Drama Beams */}
+      {/* 3D 1930s Grand Gambling Salon Room + 10 2D Spectators + Dust + Reveal Drama Beams */}
       <SalonRoom3D drama={drama} />
 
       {/* 3D Mahogany Greek-Key Table & Olive-Emerald Felt (jolts physically on Table Slam) */}
@@ -487,7 +487,7 @@ function AdaptiveDpr3D() {
   const { setDpr, gl } = useThree();
   const sampleTimeRef = useRef(0);
   const sampleFramesRef = useRef(0);
-  const currentDprRef = useRef(Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.35));
+  const currentDprRef = useRef(Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.25));
 
   useFrame((_, delta) => {
     if (delta > 0.25) return; // ignore tab-switch / background stalls
@@ -499,11 +499,11 @@ function AdaptiveDpr3D() {
     sampleTimeRef.current = 0;
     sampleFramesRef.current = 0;
 
-    const maxDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.35);
+    const maxDpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.25);
     let next = currentDprRef.current;
-    if (avgMs > 30 && next > 0.85) {
+    if (avgMs > 26 && next > 0.85) {
       next = Math.max(0.85, Number((next - 0.15).toFixed(2)));
-    } else if (avgMs < 19 && next < maxDpr) {
+    } else if (avgMs < 18 && next < maxDpr) {
       next = Math.min(maxDpr, Number((next + 0.1).toFixed(2)));
     }
     if (Math.abs(next - currentDprRef.current) >= 0.05) {

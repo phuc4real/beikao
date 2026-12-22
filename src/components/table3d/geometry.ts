@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 /**
  * 3D table dimensions & dynamic seat coordinates (world units = meters).
  * Felt top sits at y = 0. The local player sits at +Z looking toward -Z.
@@ -99,4 +101,42 @@ const TUXEDO_COLORS = ['#19181c', '#e6dfd0', '#63151e', '#5a7896', '#1e4a38', '#
 
 export function tuxedoColor(seatIndex: number): string {
   return TUXEDO_COLORS[Math.abs(seatIndex) % TUXEDO_COLORS.length]!;
+}
+
+/**
+ * Build a BoxGeometry with consolidated material groups so cards & deck wafers
+ * issue 2–3 WebGL draw calls instead of 6 (Three.js splits each box face into
+ * a separate draw call even when 4–5 faces share the same edge material!).
+ *
+ * BoxGeometry face order: 0:+x, 1:-x, 2:+y, 3:-y, 4:+z, 5:-z (6 indices each).
+ */
+export function createGroupedBoxGeometry(
+  w: number,
+  h: number,
+  d: number,
+  faceToMaterialIndex: readonly [number, number, number, number, number, number],
+): THREE.BufferGeometry {
+  const src = new THREE.BoxGeometry(w, h, d);
+  const srcIdx = src.getIndex()!;
+  const groupedIndices: number[][] = [];
+
+  for (let face = 0; face < 6; face++) {
+    const matIdx = faceToMaterialIndex[face]!;
+    if (!groupedIndices[matIdx]) groupedIndices[matIdx] = [];
+    const base = face * 6;
+    for (let k = 0; k < 6; k++) {
+      groupedIndices[matIdx]!.push(srcIdx.getX(base + k));
+    }
+  }
+
+  const flat: number[] = [];
+  src.clearGroups();
+  for (let matIdx = 0; matIdx < groupedIndices.length; matIdx++) {
+    const bucket = groupedIndices[matIdx];
+    if (!bucket || bucket.length === 0) continue;
+    src.addGroup(flat.length, bucket.length, matIdx);
+    for (let i = 0; i < bucket.length; i++) flat.push(bucket[i]!);
+  }
+  src.setIndex(flat);
+  return src;
 }

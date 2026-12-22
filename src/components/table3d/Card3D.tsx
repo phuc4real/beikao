@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import type { Card } from '@/features/cao';
 import type { CardBackDesign } from '@/utils/prefs';
 import { ANIM } from '@/config/animation';
-import { CARD_H, CARD_T, CARD_W } from './geometry';
+import { CARD_H, CARD_T, CARD_W, createGroupedBoxGeometry } from './geometry';
 import { getCardBackTexture, getCardFaceTexture, getSheenTexture } from './textures';
 
-const CARD_BOX_GEO = new THREE.BoxGeometry(CARD_W, CARD_T, CARD_H);
+// 3 consolidated groups: 0 = 4 edges, 1 = +y top/face-up, 2 = -y bottom/face-down (3 draw calls vs 6)
+const CARD_BOX_GEO = createGroupedBoxGeometry(CARD_W, CARD_T, CARD_H, [0, 0, 1, 2, 0, 0]);
 const SHEEN_GEO = new THREE.PlaneGeometry(CARD_W * 0.96, CARD_H * 0.96);
 
 /**
@@ -106,7 +107,7 @@ export function Card3D({
       color: tint,
       roughness: 0.42,
     });
-    return [edge, edge, top, bottom, edge, edge];
+    return [edge, top, bottom];
   }, [faceTex, backTex, golden, dim]);
 
   useEffect(() => {

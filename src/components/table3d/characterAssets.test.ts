@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  getCharacterGeometries,
   getCharacterPalette,
+  getSalonChairGeometries,
   resolveCharacterPersona,
 } from './characterAssets';
 
@@ -31,10 +31,10 @@ describe('characterAssets', () => {
     expect(dinh.hasPinstripe).toBe(true);
   });
 
-  it('builds every procedural 3D character geometry with finite positions and normals', () => {
-    const geos = getCharacterGeometries();
+  it('builds merged 3D salon chair geometries with finite positions, normals, and lean triangle budgets', () => {
+    const geos = getSalonChairGeometries();
     const entries = Object.entries(geos);
-    expect(entries.length).toBeGreaterThan(40);
+    expect(entries.length).toBe(3);
 
     for (const [name, geo] of entries) {
       const pos = geo.attributes.position;
@@ -56,12 +56,10 @@ describe('characterAssets', () => {
       }
     }
 
-    // Keep merged character meshes lean for integrated laptop GPUs (< 3,500 tris per merged piece)
     const triCount = (g: { index: { count: number } | null; attributes: { position?: { count: number } } }) =>
       g.index ? g.index.count / 3 : (g.attributes.position?.count ?? 0) / 3;
-    expect(triCount(geos.headSkinMaleMerged)).toBeLessThan(1500);
-    expect(triCount(geos.qipaoMerged)).toBeLessThan(2000);
     expect(triCount(geos.chairWoodMerged)).toBeLessThan(1500);
-    expect(triCount(geos.specSuitMerged)).toBeLessThan(1800);
+    expect(triCount(geos.chairCushion)).toBeLessThan(1500);
+    expect(triCount(geos.chairGoldMerged)).toBeLessThan(1000);
   });
 });

@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { ANIM } from '@/config/animation';
 import { dealSpanMs } from '@/components/table/seatGeometry';
 import type { CardBackDesign } from '@/utils/prefs';
-import { CARD_H, CARD_W } from './geometry';
+import { CARD_H, CARD_W, createGroupedBoxGeometry } from './geometry';
 import { getCardBackTexture } from './textures';
 
 const WAFER_COUNT = 6;
-const WAFER_GEO = new THREE.BoxGeometry(CARD_W, 0.009, CARD_H);
-const TOP_CARD_GEO = new THREE.BoxGeometry(CARD_W, 0.006, CARD_H);
+// Consolidate 5 edge faces into group 0 and top card-back into group 1 (2 draw calls instead of 6!)
+const WAFER_GEO = createGroupedBoxGeometry(CARD_W, 0.009, CARD_H, [0, 0, 1, 0, 0, 0]);
+const TOP_CARD_GEO = createGroupedBoxGeometry(CARD_W, 0.006, CARD_H, [0, 0, 1, 0, 0, 0]);
 
 /**
  * Physical 3D stacked 52-card deck resting on the green felt.
@@ -39,7 +40,7 @@ export function DeckShoe3D({
   const deckMaterials = useMemo(() => {
     const edge = new THREE.MeshStandardMaterial({ color: '#ece3cd', roughness: 0.72 });
     const top = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.42 });
-    return [edge, edge, top, edge, edge, edge];
+    return [edge, top];
   }, [backTex]);
 
   useEffect(() => {
@@ -124,8 +125,8 @@ export function DeckShoe3D({
           geometry={WAFER_GEO}
           position={[0, 0.008 + i * 0.01, 0]}
           material={deckMaterials}
-          castShadow
-          receiveShadow
+          castShadow={i === WAFER_COUNT - 1}
+          receiveShadow={i === WAFER_COUNT - 1}
           dispose={null}
         />
       ))}
@@ -134,7 +135,6 @@ export function DeckShoe3D({
         geometry={TOP_CARD_GEO}
         visible={false}
         material={deckMaterials}
-        castShadow
         dispose={null}
       />
     </group>

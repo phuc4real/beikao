@@ -5,10 +5,12 @@ import type { Card } from '@/features/cao';
 import type { CardBackDesign } from '@/utils/prefs';
 import { ANIM } from '@/config/animation';
 import { DEAL_STEP_MS } from '@/components/table/seatGeometry';
-import { CARD_H, CARD_T, CARD_W } from './geometry';
+import { CARD_H, CARD_T, CARD_W, createGroupedBoxGeometry } from './geometry';
 import { createSpring, stepSpring } from './spring';
 import { getCardBackTexture, getCardFaceTexture, getSheenTexture } from './textures';
 
+// 3 consolidated groups: 0 = 4 edges, 1 = +z front, 2 = -z back (3 draw calls vs 6)
+const HAND_CARD_GEO = createGroupedBoxGeometry(CARD_W, CARD_H, CARD_T, [0, 0, 0, 0, 1, 2]);
 const HAND_SHEEN_GEO = new THREE.PlaneGeometry(CARD_W * 0.96, CARD_H * 0.96);
 
 /**
@@ -246,7 +248,7 @@ function InteractiveHandCard3D({
       emissive: new THREE.Color('#8c5d18'),
       emissiveIntensity: 0,
     });
-    return { list: [edge, edge, edge, edge, front, back], edge, back };
+    return { list: [edge, front, back], edge, back };
   }, [faceTex, backTex, golden, dim]);
 
   useEffect(() => {
@@ -417,6 +419,7 @@ function InteractiveHandCard3D({
     <group ref={slotRef} visible={false}>
       <mesh
         ref={cardMeshRef}
+        geometry={HAND_CARD_GEO}
         material={materials.list}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -438,9 +441,8 @@ function InteractiveHandCard3D({
           onHoverChange(-1);
         }}
         onPointerDown={handlePointerDown}
-        castShadow
+        dispose={null}
       >
-        <boxGeometry args={[CARD_W, CARD_H, CARD_T]} />
         <mesh
           ref={sheenRef}
           geometry={HAND_SHEEN_GEO}

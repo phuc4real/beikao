@@ -10,7 +10,11 @@ import { DEAL_STEP_MS } from '@/components/table/seatGeometry';
 import type { CalloutMsg, PlayerView, RoomStatus, RoundView } from '@/features/room/types';
 import type { CardBackDesign } from '@/utils/prefs';
 import { Card3D } from './Card3D';
-import { CharacterBust3D, type CharacterMood, type CharacterSlamReaction } from './CharacterBust3D';
+import {
+  CharacterStandee2D,
+  type CharacterMood,
+  type CharacterSlamReaction,
+} from './CharacterStandee2D';
 import { PlaqueStack3D } from './PlaqueStack3D';
 import { seat3DPose } from './geometry';
 
@@ -174,9 +178,9 @@ export function Seat3D({
         </group>
       )}
 
-      {/* Sculpted 1930s Shanghai Character Bust seated behind the table rail */}
+      {/* HD-2D Illustrated 1930s Shanghai Character Cutout seated in 3D armchair */}
       <group position={pose.seatPos} rotation={[0, pose.yaw, 0]} scale={pose.scale}>
-        <CharacterBust3D
+        <CharacterStandee2D
           name={player.name}
           seatIndex={seatIndex}
           inRound={inRound}
@@ -185,7 +189,7 @@ export function Seat3D({
         />
 
         {/* Crisp Vietnamese floating HUD badge nudged slightly inward so side seats stay unclipped at 1280px */}
-        <Html position={[0, 1.02, 0.24]} center distanceFactor={5.1} zIndexRange={[15, 0]}>
+        <Html position={[0, 1.06, 0.24]} center distanceFactor={5.1} zIndexRange={[15, 0]}>
           <div
             className={`pointer-events-none flex select-none flex-col items-center gap-1 transition-opacity ${
               inRound ? 'opacity-100' : 'opacity-50'

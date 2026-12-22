@@ -384,9 +384,14 @@ function SceneContent({
         </group>
       </group>
 
-      {/* Lobby room-code & readiness banner hovering right over the center felt */}
+      {/* Lobby room-code & readiness banner hovering cleanly over upper-center felt */}
       {lobby && (
-        <Html position={[0, 0.22, -0.05]} center distanceFactor={5.6} zIndexRange={[12, 0]}>
+        <Html
+          position={[0, isRua ? 0.44 : 0.34, isRua ? -0.45 : -0.22]}
+          center
+          distanceFactor={4.7}
+          zIndexRange={[12, 0]}
+        >
           <div className="felt-banner pointer-events-none select-none animate-fade-up">
             <GoldText className="felt-banner-code">{room.id}</GoldText>
             <div className={`felt-banner-status ${canStart ? '' : 'waiting'}`}>

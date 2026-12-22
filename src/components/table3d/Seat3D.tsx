@@ -184,8 +184,8 @@ export function Seat3D({
           slamReaction={slamReaction}
         />
 
-        {/* Crisp Vietnamese floating HUD badge above the opponent's head */}
-        <Html position={[0, 1.07, 0]} center distanceFactor={6.0} zIndexRange={[15, 0]}>
+        {/* Crisp Vietnamese floating HUD badge nudged slightly inward so side seats stay unclipped at 1280px */}
+        <Html position={[0, 1.02, 0.24]} center distanceFactor={5.1} zIndexRange={[15, 0]}>
           <div
             className={`pointer-events-none flex select-none flex-col items-center gap-1 transition-opacity ${
               inRound ? 'opacity-100' : 'opacity-50'

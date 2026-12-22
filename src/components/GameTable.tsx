@@ -387,12 +387,12 @@ export function GameTable() {
       {/* HUD — wraps on very narrow phones (flex-wrap) and goes single-row from
           the `tab` breakpoint up; the centre room-info panel shrinks/truncates
           so it never pushes the balance off-screen. */}
-      <header className="px-safe pointer-events-auto z-10 flex flex-wrap items-center justify-between gap-1 px-2 pt-2 tab:flex-nowrap tab:gap-2 tab:px-4 tab:pt-3">
-        <Button variant="ghost" className="inline-flex items-center gap-1.5 px-3 py-2 text-xs" onClick={goHome}>
+      <header className="px-safe pointer-events-auto z-10 flex flex-wrap items-center justify-between gap-1 px-2 pt-2 tab:grid tab:grid-cols-[1fr_auto_1fr] tab:items-center tab:gap-2 tab:px-4 tab:pt-3">
+        <Button variant="ghost" className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs tab:justify-self-start" onClick={goHome}>
           <IconArrowLeft size={14} />
           <span>{lobby ? 'Rời phòng' : 'Rời bàn'}</span>
         </Button>
-        <div className="panel panel-gilt flex min-w-0 max-w-[60vw] flex-col items-center px-4 py-1.5 leading-tight tab:max-w-none tab:px-6">
+        <div className="panel panel-gilt flex min-w-0 max-w-[60vw] flex-col items-center px-4 py-1.5 leading-tight tab:max-w-none tab:justify-self-center tab:px-6">
           {lobby || !round ? (
             <>
               <span className="flex items-center gap-2">
@@ -440,7 +440,7 @@ export function GameTable() {
           )}
         </div>
         {me ? (
-          <div className="panel panel-gilt relative flex items-center gap-2 px-3.5 py-2">
+          <div className="panel panel-gilt relative flex items-center gap-2 px-3.5 py-2 tab:justify-self-end">
             <Coin small />
             <GoldText className="font-display text-base font-extrabold tracking-wide">
               {formatChips(animatedBalance)}
@@ -448,7 +448,7 @@ export function GameTable() {
             <BalanceFlash balance={settledBalance} />
           </div>
         ) : (
-          <span className="pill inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-gold-light">
+          <span className="pill inline-flex items-center gap-1.5 rounded-[3px] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-gold-light tab:justify-self-end">
             <IconEye size={14} />
             <span>Đang xem</span>
           </span>
@@ -665,7 +665,7 @@ export function GameTable() {
           )}
 
           {lobby && isHost && (
-            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+            <div className="pointer-events-auto flex max-w-[min(92vw,600px)] flex-wrap items-center justify-center gap-1.5">
               {openSeats > 0 && (
                 <button className="invite-pill pointer-events-auto" onClick={copyLink}>
                   {copied ? 'Đã sao chép link mời ✓' : `＋ ${openSeats} chỗ trống — mời bạn bè`}
@@ -673,7 +673,7 @@ export function GameTable() {
               )}
               <button
                 type="button"
-                className="pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-gold-light transition hover:border-gold-light disabled:opacity-45"
+                className="pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold text-gold-light transition hover:border-gold-light disabled:opacity-45"
                 onClick={addBot}
                 disabled={botCount >= 3 || openSeats <= 0}
               >
@@ -683,7 +683,7 @@ export function GameTable() {
               {botCount > 0 && (
                 <button
                   type="button"
-                  className="pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold text-pearl/80 transition hover:border-red-300/70 hover:text-red-200"
+                  className="pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold text-pearl/80 transition hover:border-red-300/70 hover:text-red-200"
                   onClick={() => removeBot()}
                 >
                   <IconMinus size={12} />
@@ -693,7 +693,7 @@ export function GameTable() {
               {(opponents.length > 0 || room.spectators.length > 0) && (
                 <button
                   type="button"
-                  className="pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-pearl/85 transition hover:border-gold-light hover:text-gold-light"
+                  className="pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold text-pearl/85 transition hover:border-gold-light hover:text-gold-light"
                   onClick={() => setShowManage(true)}
                 >
                   <IconUsers size={13} />
@@ -753,12 +753,12 @@ export function GameTable() {
       </div>
 
       {/* Always-visible chat docked at the bottom-left corner */}
-      <div className="px-safe pointer-events-none fixed bottom-2 left-2 z-20 tab:bottom-4 tab:left-4">
-        <Chat className="pointer-events-auto h-36 w-56 max-w-[calc(100vw-8.5rem)] tab:h-52 tab:w-72" />
+      <div className="px-safe pointer-events-none fixed bottom-2 left-2 z-20 tab:bottom-3 tab:left-3">
+        <Chat className="pointer-events-auto h-36 w-52 max-w-[calc(100vw-8.5rem)] tab:h-48 tab:w-60" />
       </div>
 
       {/* Drawers: history + appearance + host settings dock bottom-right */}
-      <div className="px-safe pointer-events-none fixed inset-x-2 bottom-2 z-30 flex flex-col items-end gap-2 tab:inset-x-auto tab:bottom-4 tab:right-4">
+      <div className="px-safe pointer-events-none fixed inset-x-2 bottom-2 z-30 flex flex-col items-end gap-2 tab:inset-x-auto tab:bottom-3 tab:right-3">
         {drawer === 'history' && (
           <div className="pointer-events-auto max-h-drawer w-full max-w-[calc(100vw-1rem)] overflow-y-auto tab:w-80">
             <HistoryPanel />
@@ -834,7 +834,7 @@ export function GameTable() {
       />
 
       {slamBanner && (
-        <div key={slamBanner.id} className="pointer-events-none fixed inset-x-0 top-24 z-40 flex items-center justify-center">
+        <div key={slamBanner.id} className="pointer-events-none fixed inset-x-0 top-[7.25rem] z-40 flex items-center justify-center">
           <div className="slam-banner-ring" aria-hidden />
           <div className="slam-banner-card">
             <IconSlam size={22} className="shrink-0 text-gold-light drop-shadow" />
@@ -912,16 +912,16 @@ function LobbyControls({
     );
   }
   return (
-    <div className="bet-bar panel panel-gilt w-full max-w-xl justify-center">
+    <div className="bet-bar panel panel-gilt w-fit min-w-[280px] max-w-[min(92vw,440px)] justify-center">
       {isHost ? (
-        <Button className="flex-1 px-6 py-3" onClick={startRound} disabled={!canStart} loading={startPending}>
+        <Button className="w-full whitespace-nowrap px-8 py-2.5" onClick={startRound} disabled={!canStart} loading={startPending}>
           {canStart ? 'Chia bài' : blockedReason ?? 'Chờ người chơi sẵn sàng…'}
         </Button>
       ) : (
         <>
           <Button
             variant={me.ready ? 'ghost' : 'secondary'}
-            className="flex-1 px-6 py-3"
+            className="flex-1 whitespace-nowrap px-6 py-2.5"
             loading={readyPending}
             onClick={() => setReady(!me.ready)}
           >
@@ -1308,16 +1308,22 @@ function RevealControls({ canStart, blockedReason }: { canStart: boolean; blocke
   const nextPending = useGame((s) => s.pending.next);
   const lobbyPending = useGame((s) => s.pending.lobby);
   return (
-    <div className="flex w-full max-w-md gap-2">
+    <div className="flex w-fit min-w-[260px] max-w-md items-center justify-center gap-2">
       <Button
-        className="flex-1"
+        className="flex-1 whitespace-nowrap px-5 py-2 text-xs tab:text-sm"
         onClick={nextRound}
         loading={nextPending}
         disabled={lobbyPending || !canStart}
       >
         {canStart ? 'Chơi tiếp →' : blockedReason ?? 'Chưa đủ điều kiện'}
       </Button>
-      <Button variant="ghost" onClick={backToLobby} loading={lobbyPending} disabled={nextPending}>
+      <Button
+        variant="ghost"
+        className="whitespace-nowrap px-4 py-2 text-xs tab:text-sm"
+        onClick={backToLobby}
+        loading={lobbyPending}
+        disabled={nextPending}
+      >
         Về sảnh
       </Button>
     </div>

@@ -65,7 +65,7 @@ export function BettingBar() {
   const rebetVal = lastBet != null && ceiling >= minBet ? clampBet(lastBet, minBet, maxBet, myBalance) : null;
 
   return (
-    <div className="bet-bar panel panel-gilt w-full max-w-3xl justify-center">
+    <div className="bet-bar panel panel-gilt w-fit max-w-[min(95vw,860px)] flex-wrap justify-center">
       <TimerRing endsAt={round.endsAt} total={bettingSeconds} />
 
       <div className="bet-chips" role="group" aria-label="Thêm cược nhanh">
@@ -88,36 +88,52 @@ export function BettingBar() {
       <div className="bet-current">
         <span className="bet-current-k">Tiền cược</span>
         <GoldText className="bet-current-v">{formatChips(amount)}</GoldText>
-        <span className="mt-0.5 flex items-center gap-1">
-          <button className="btn-ghost rounded-md px-2 text-sm font-bold" onClick={() => step(-minBet)} aria-label="Giảm cược">
+        <div className="mt-1 flex items-center gap-1">
+          <button
+            type="button"
+            className="btn-ghost inline-flex h-7 min-w-7 items-center justify-center whitespace-nowrap rounded px-2 text-sm font-bold leading-none"
+            onClick={() => step(-minBet)}
+            aria-label="Giảm cược"
+          >
             −
           </button>
-          <button className="btn-ghost rounded-md px-2 text-sm font-bold" onClick={() => step(minBet)} aria-label="Tăng cược">
+          <button
+            type="button"
+            className="btn-ghost inline-flex h-7 min-w-7 items-center justify-center whitespace-nowrap rounded px-2 text-sm font-bold leading-none"
+            onClick={() => step(minBet)}
+            aria-label="Tăng cược"
+          >
             +
           </button>
           <button
-            className="btn-ghost rounded-md px-2 text-xs font-semibold"
+            type="button"
+            className="btn-ghost inline-flex h-7 items-center justify-center whitespace-nowrap rounded px-2 text-xs font-semibold leading-none"
             onClick={() => setAmount(clampBet(amount * 2, minBet, maxBet, myBalance))}
             disabled={amount >= ceiling}
           >
             2×
           </button>
-          <button className="btn-ghost rounded-md px-2 text-xs font-semibold" onClick={() => setAmount(ceiling)}>
+          <button
+            type="button"
+            className="btn-ghost inline-flex h-7 items-center justify-center whitespace-nowrap rounded px-2 text-xs font-semibold leading-none"
+            onClick={() => setAmount(ceiling)}
+          >
             Tối đa
           </button>
           <button
-            className="btn-ghost rounded-md px-2 text-xs font-semibold"
+            type="button"
+            className="btn-ghost inline-flex h-7 items-center justify-center whitespace-nowrap rounded px-2 text-xs font-semibold leading-none"
             onClick={() => setAmount(minBet)}
             disabled={amount <= minBet}
           >
             Đặt lại
           </button>
-        </span>
+        </div>
       </div>
 
-      <div className="flex flex-col items-stretch gap-1.5">
+      <div className="flex min-w-[144px] shrink-0 flex-col items-stretch justify-center gap-1.5">
         <Button
-          className="px-6 py-3"
+          className="whitespace-nowrap px-4 py-2 text-xs"
           onClick={(e) => {
             // Chips fly to the pot immediately — instant feedback that masks
             // the ~1s intent round trip (the pending state still spins below).
@@ -132,7 +148,7 @@ export function BettingBar() {
         {rebetVal != null && currentBet == null && (
           <Button
             variant="secondary"
-            className="px-4 py-1.5 text-xs"
+            className="whitespace-nowrap px-4 py-1.5 text-xs"
             disabled={betPending}
             onClick={(e) => {
               playChipStack();
@@ -145,7 +161,12 @@ export function BettingBar() {
           </Button>
         )}
         {currentBet != null && (
-          <Button variant="ghost" className="px-4 py-1.5 text-sm" onClick={clearBet} disabled={betPending}>
+          <Button
+            variant="ghost"
+            className="whitespace-nowrap px-4 py-1.5 text-xs"
+            onClick={clearBet}
+            disabled={betPending}
+          >
             Xoá cược
           </Button>
         )}
@@ -172,11 +193,11 @@ export function CaiBar() {
     : cons.filter((p) => (round.bets[p.id] ?? 0) > 0).length;
 
   return (
-    <div className="bet-bar panel panel-gilt w-full max-w-3xl flex-wrap justify-center">
+    <div className="bet-bar panel panel-gilt w-fit max-w-[min(95vw,660px)] flex-wrap justify-center">
       <TimerRing endsAt={round.endsAt} total={room.config.bettingSeconds} />
-      <div className="text-center">
-        <div className="text-[10px] uppercase tracking-wider text-pearl/50">Đặt cược</div>
-        <div className="font-display text-lg font-bold text-pearl">
+      <div className="px-1 text-center">
+        <div className="text-[10px] uppercase tracking-wider text-pearl/55">Đặt cược</div>
+        <div className="whitespace-nowrap font-display text-base font-bold text-pearl tab:text-lg">
           {isRua ? `${betCount}/${room.players.length} người đã vào hũ` : `${betCount}/${cons.length} con đã cược`}
         </div>
       </div>
@@ -184,7 +205,7 @@ export function CaiBar() {
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button
             variant="ghost"
-            className="px-3.5 py-2 text-sm"
+            className="whitespace-nowrap px-3.5 py-2 text-xs tab:text-sm"
             onClick={backToLobby}
             loading={lobbyPending}
             disabled={closePending}
@@ -192,7 +213,12 @@ export function CaiBar() {
           >
             ← {isRua ? 'Đổi mức cược' : 'Về sảnh'}
           </Button>
-          <Button onClick={closeBetting} loading={closePending} disabled={lobbyPending}>
+          <Button
+            className="whitespace-nowrap px-4 py-2 text-xs tab:text-sm"
+            onClick={closeBetting}
+            loading={closePending}
+            disabled={lobbyPending}
+          >
             Chốt cược & chia bài
           </Button>
         </div>

@@ -80,10 +80,10 @@ export function MyHandBar({
       return (
         <div className="panel panel-gilt flex flex-wrap items-center justify-center gap-2.5 px-3.5 py-1.5">
           {round.endsAt != null && <TimerRing endsAt={round.endsAt} total={DEALING_TIMEOUT_MS / 1000} />}
-          <span className="font-display text-xs font-semibold text-gold-light tab:text-sm">
+          <span className="whitespace-nowrap font-display text-xs font-semibold text-gold-light tab:text-sm">
             Lật bài trên tay 3D ({flippedCount}/3)
           </span>
-          <Button className="px-3.5 py-1.5 text-xs" onClick={onFlipAll}>
+          <Button className="whitespace-nowrap px-3.5 py-1.5 text-xs" onClick={onFlipAll}>
             Lật tất cả
           </Button>
         </div>

@@ -44,7 +44,7 @@ export function AnteControl() {
   const affordableCount = readyConnected.filter((p) => p.balance >= draft).length;
 
   return (
-    <div className="bet-bar panel panel-gilt w-full max-w-3xl flex-wrap justify-center">
+    <div className="bet-bar panel panel-gilt w-fit max-w-[min(95vw,860px)] flex-wrap justify-center">
       <div className="bet-chips" role="group" aria-label="Chọn nhanh mức cược">
         {PRESETS.map((v) => {
           const disabled = v > myBalance;
@@ -67,9 +67,10 @@ export function AnteControl() {
       <div className="bet-current">
         <span className="bet-current-k">Mức cược / người</span>
         <GoldText className="bet-current-v">{formatChips(draft)}</GoldText>
-        <span className="mt-0.5 flex items-center gap-1">
+        <div className="mt-1 flex items-center gap-1">
           <button
-            className="btn-ghost rounded-md px-2 text-sm font-bold"
+            type="button"
+            className="btn-ghost inline-flex h-7 min-w-7 items-center justify-center whitespace-nowrap rounded px-2 text-sm font-bold leading-none"
             onClick={() => setDraft((v) => clamp(v - 10))}
             disabled={draft <= ANTE_MIN}
             aria-label="Giảm mức cược"
@@ -77,7 +78,8 @@ export function AnteControl() {
             −
           </button>
           <button
-            className="btn-ghost rounded-md px-2 text-sm font-bold"
+            type="button"
+            className="btn-ghost inline-flex h-7 min-w-7 items-center justify-center whitespace-nowrap rounded px-2 text-sm font-bold leading-none"
             onClick={() => setDraft((v) => clamp(v + 10))}
             disabled={draft >= ceiling || myBalance < ANTE_MIN}
             aria-label="Tăng mức cược"
@@ -86,16 +88,17 @@ export function AnteControl() {
           </button>
           {myBalance >= ANTE_MIN && (
             <button
-              className="btn-ghost rounded-md px-2 text-xs font-semibold"
+              type="button"
+              className="btn-ghost inline-flex h-7 items-center justify-center whitespace-nowrap rounded px-2 text-xs font-semibold leading-none"
               onClick={() => setDraft(ceiling)}
               disabled={draft === ceiling}
             >
               Tối đa
             </button>
           )}
-        </span>
+        </div>
         <span
-          className={`mt-1 text-[11px] font-semibold ${
+          className={`mt-1 whitespace-nowrap text-[11px] font-semibold ${
             overMyBalance || affordableCount < MIN_PLAYERS ? 'text-red-300' : 'text-pearl/60'
           }`}
         >
@@ -108,7 +111,7 @@ export function AnteControl() {
       </div>
 
       <Button
-        className="px-6 py-3"
+        className="shrink-0 whitespace-nowrap px-4 py-2.5 text-xs tab:text-sm"
         onClick={() => updateConfig({ minBet: clamp(draft) })}
         disabled={!dirty || overMyBalance || myBalance < ANTE_MIN}
         loading={pending}
